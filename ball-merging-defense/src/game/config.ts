@@ -39,7 +39,7 @@ export const ROWS = 5;
 export const CELL = 78; // клетка крупнее: шарики легче нажимать пальцем
 export const GAP = 6;
 export const GRID_X = Math.round((STAGE_W - (COLS * CELL + (COLS - 1) * GAP)) / 2);
-export const GRID_Y = 150;
+export const GRID_Y = 128; // выше было 150: лишняя пустая полоса сверху (баннер на y=108 остаётся над полем)
 
 // Клетка -> строка/колонка
 export function cellRC(i: number) {
