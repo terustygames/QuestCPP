@@ -3,10 +3,11 @@
 // как «Магазин»). Центр экрана свободен.
 import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Backpack, Menu, Sparkles, Store, Swords, Users } from 'lucide-react';
+import { Backpack, Coins, Dices, Menu, Sparkles, Store, Swords, Users } from 'lucide-react';
 import { AccountDrawer, type AccountView } from './AccountDrawer';
 import { MenuBackground } from './MenuBackground';
 import { META_CFG, chestReady, deckReady, todayKey, type MetaState } from '../game/meta';
+import { Roulette } from './Roulette';
 import { CurrencyChips } from './common';
 import { MenuDrawer } from './MenuDrawer';
 import { isSoundOn, setMuted } from '../game/audio';
@@ -141,6 +142,7 @@ export function MainMenu({
   onSignIn,
   onLogout,
   onTutorial,
+  onUpdate,
 }: {
   meta: MetaState;
   onPlay: () => void;
@@ -153,10 +155,12 @@ export function MainMenu({
   onSignIn: (login: string, password: string) => Promise<void>;
   onLogout: () => Promise<void>;
   onTutorial: () => void;
+  onUpdate: (fn: (m: MetaState) => MetaState) => void;
 }) {
   const ready = deckReady(meta);
   const [accountOpen, setAccountOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [rouletteOpen, setRouletteOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(isSoundOn);
   const [settings, setSettings] = useState<GameSettings>(loadSettings);
   const changeSettings = (next: GameSettings) => {
@@ -188,22 +192,7 @@ export function MainMenu({
         className="relative z-10 flex shrink-0 items-center justify-between gap-2 px-3"
         style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}
       >
-        <div
-          className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/70 px-2.5 py-1.5 shadow-lg shadow-black/40"
-          title="Лучшая волна за всё время"
-        >
-          <span
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[15px] font-black text-slate-950"
-            style={GOLD}
-          >
-            {meta.bestWave}
-          </span>
-          <div className="leading-tight">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">Рекорд</div>
-            <div className="text-[12px] font-bold text-white">волна {meta.bestWave}</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-1.5">
           <CurrencyChips meta={meta} />
           <button
             onClick={() => setMenuOpen(true)}
@@ -217,8 +206,13 @@ export function MainMenu({
         </div>
       </header>
 
+      {rouletteOpen && (
+        <Roulette meta={meta} onUpdate={onUpdate} onClose={() => setRouletteOpen(false)} />
+      )}
+
       {menuOpen && (
         <MenuDrawer
+          stats={{ bestWave: meta.bestWave, runs: meta.runs, tickets: meta.tickets }}
           accountLabel={account.status === 'in' ? `Вы вошли как ${account.login}` : 'Гость. Войти или создать'}
           soundOn={soundOn}
           motionOn={settings.menuMotion}
@@ -255,7 +249,6 @@ export function MainMenu({
         <div className="font-display text-[30px] font-black tracking-[0.12em] text-amber-100 [text-shadow:0_0_28px_rgba(251,191,36,0.55),0_2px_4px_rgba(0,0,0,0.6)] sm:text-[40px]">
           AngryBalls
         </div>
-        <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.35em] text-slate-400">защита от волн врагов</div>
       </div>
 
       {/* центр: колода разбросанными шариками */}
@@ -276,6 +269,26 @@ export function MainMenu({
         className="relative z-10 mx-auto w-full max-w-[560px] shrink-0 px-3"
         style={{ paddingBottom: 'max(18px, env(safe-area-inset-bottom))' }}
       >
+        {meta.spin && (
+          <button
+            onClick={() => setRouletteOpen(true)}
+            className="mb-3 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-500/25 to-amber-400/10 px-4 text-left shadow-lg shadow-amber-500/10 transition active:scale-[0.99]"
+          >
+            <span className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300">
+                <Dices size={18} />
+              </span>
+              <span>
+                <span className="block text-[14px] font-extrabold text-amber-100">Рулетка</span>
+                <span className="block text-[11px] text-amber-200/70">Удвойте награду за забег</span>
+              </span>
+            </span>
+            <span className="flex items-center gap-1 text-[15px] font-extrabold tabular-nums text-amber-200">
+              <Coins size={15} className="text-amber-300" />
+              {meta.spin.coins}
+            </span>
+          </button>
+        )}
         {!ready && (
           <div className="mb-3 flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-center text-[12px] font-bold text-amber-200">
             <Sparkles size={14} className="shrink-0" />

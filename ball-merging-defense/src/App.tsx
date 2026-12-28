@@ -14,7 +14,6 @@ import { describeMods } from './game/skills';
 import {
   defaultMeta,
   loadMeta,
-  rollChest,
   saveMeta,
   settleRun,
   startRun as prepareRun,
@@ -357,12 +356,12 @@ export default function App() {
 
   // Конец забега (поражение или сдача): начислить монеты и очки прокачки
   // за пройденные волны. Один раз на забег.
-  // Сундук после забега бросается один раз, здесь же (settleRun — чистая функция).
+  // Монеты забега ждут рулетки в меню, билеты начисляются сразу (settleRun — чистая функция).
   useEffect(() => {
     if (g.status !== 'gameover' || rewardedFor.current === g) return;
     rewardedFor.current = g;
     clearRun(); // матч окончен: восстанавливать нечего
-    const res = settleRun(meta, g.wave, rollChest());
+    const res = settleRun(meta, g.wave);
     setSettlement(res.reward);
     updateMeta(() => res.meta);
   }, [g, g.status, meta, updateMeta]);
@@ -501,6 +500,7 @@ export default function App() {
           onSignIn={signIn}
           onLogout={logout}
           onTutorial={() => setTutorialOpen(true)}
+          onUpdate={updateMeta}
         />
       )}
 

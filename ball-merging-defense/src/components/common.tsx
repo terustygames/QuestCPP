@@ -1,7 +1,7 @@
 // Общие кирпичики экранов меню: верхняя панель, валюта, долгое нажатие.
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Coins } from 'lucide-react';
+import { ArrowLeft, Coins, Ticket } from 'lucide-react';
 import type { MetaState } from '../game/meta';
 
 // Чип с числом (общая валюта — монеты)
@@ -23,7 +23,12 @@ export function CurrencyChips({ meta }: { meta: MetaState }) {
       <CurrencyChip
         icon={<Coins size={15} className="shrink-0 text-amber-300" />}
         value={meta.coins}
-        title="Монеты (общие) — копятся за пройденные волны и сундуки, тратятся в магазине, на ОП и узлы деревьев"
+        title="Монеты — за забеги через рулетку в меню, тратятся в магазине, на ОП и узлы деревьев"
+      />
+      <CurrencyChip
+        icon={<Ticket size={15} className="shrink-0 text-sky-300" />}
+        value={meta.tickets}
+        title="Билеты — 5 за каждую пройденную волну"
       />
     </div>
   );

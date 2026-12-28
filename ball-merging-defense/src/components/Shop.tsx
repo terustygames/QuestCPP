@@ -154,7 +154,7 @@ export function Shop({
               {lastChest && <ChestReport result={lastChest} />}
             </div>
             <p className="mt-2 px-1 text-[11px] leading-snug text-slate-500">
-              Сундук после каждого забега такой же. Плюс редкий легендарный (1 из {Math.round(1 / chest.legendaryChance)}),
+              Сундук дня открывается раз в сутки. Легендарный выпадает с шансом 1 из {Math.round(1 / chest.legendaryChance)}:
               в нём {chest.legendaryPointsMin}–{chest.legendaryPointsMax} ОП одному шарику.
             </p>
           </Section>

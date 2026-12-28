@@ -67,6 +67,8 @@ export interface MetaState {
   runs: number;
   bestWave: number;
   shop: ShopState; // ежедневный магазин: предложения на день и купленное
+  tickets: number; // билеты: 5 за каждую пройденную волну
+  spin: { coins: number } | null; // монеты забега, ждут рулетки (null — рулетки нет)
 }
 
 export function emptyPoints(): PointsMap {
@@ -86,6 +88,8 @@ export function defaultMeta(): MetaState {
     bestWave: 0,
     autoAbility: [],
     shop: { day: '', offers: [], bought: [] },
+    tickets: 0,
+    spin: null,
   };
 }
 
@@ -175,6 +179,8 @@ export function parseMeta(input: unknown): MetaState {
       runs: num(d.runs, 0),
       bestWave: num(d.bestWave, 0),
       shop: parseShop(d.shop),
+      tickets: num(d.tickets, 0),
+      spin: parseSpin(d.spin),
     };
   } catch {
     return base;
@@ -260,6 +266,15 @@ export function lockedBallsLeft(m: MetaState): number {
 
 // ---------- Итоги забега ----------
 // Волна, на которой игрок погиб (или сдался), не пройдена: пройдено wave − 1.
+// Билеты за каждую пройденную волну
+export const TICKETS_PER_WAVE = 5;
+
+function parseSpin(input: unknown): { coins: number } | null {
+  if (!input || typeof input !== 'object') return null;
+  const c = (input as { coins?: unknown }).coins;
+  return typeof c === 'number' && c > 0 ? { coins: Math.floor(c) } : null;
+}
+
 export function runReward(waveReached: number) {
   const passed = Math.max(0, waveReached - 1);
   let coins = 0;
@@ -281,37 +296,77 @@ export function splitPoints(total: number, deck: OrbType[]): Partial<PointsMap> 
 
 export interface RunSettlement {
   passed: number;
-  coins: number; // монеты за волны
+  coins: number; // монеты за волны: ждут рулетки в меню
   points: number; // ОП всего за волны
   perBall: Partial<PointsMap>; // ОП за волны по шарикам колоды
-  chest: ChestRoll | null; // сундук после забега; null — ни одной волны не пройдено
-  chestOpened: boolean; // сундук открыл шарик, которого не было
+  tickets: number; // билеты за волны (сразу в баланс)
 }
 
-// Итог забега: монеты и ОП за волны, сундук после забега. Чистая функция.
-export function settleRun(m: MetaState, waveReached: number, roll: ChestRoll): { meta: MetaState; reward: RunSettlement } {
+// Итог забега: монеты уходят в рулетку, билеты и ОП начисляются сразу. Чистая функция.
+export function settleRun(m: MetaState, waveReached: number): { meta: MetaState; reward: RunSettlement } {
   const r = runReward(waveReached);
   const perBall = splitPoints(r.points, m.deck);
   const pts = { ...m.pts };
   for (const t of ALL_TYPES) pts[t] += perBall[t] ?? 0;
-  const withWaves: MetaState = {
+  const tickets = r.passed * TICKETS_PER_WAVE;
+  const meta: MetaState = {
     ...m,
-    coins: m.coins + r.coins,
     pts,
+    tickets: m.tickets + tickets,
+    spin: r.coins > 0 ? { coins: (m.spin?.coins ?? 0) + r.coins } : m.spin,
     runs: m.runs + 1,
     bestWave: Math.max(m.bestWave, r.passed),
   };
-  // сундук только за пройденные волны: иначе выход в первой волне давал бы монеты и шарик
-  const chest = r.passed > 0 ? applyChest(withWaves, roll) : null;
+  return { meta, reward: { passed: r.passed, coins: r.coins, points: r.points, perBall, tickets } };
+}
+
+// ---------- Рулетка ----------
+// Крутится после забега: монеты забега удваиваются или получают бонус. Монеты забега
+// не теряются ни в одном секторе: при любом результате они начисляются.
+export interface RouletteSector {
+  id: string;
+  label: string; // короткая надпись на секторе
+  title: string; // полное название для списка
+  weight: number; // шанс, сумма весов = 100
+  mult: number; // множитель монет забега
+  coins: number; // бонус монетами
+  tickets: number; // бонус билетами
+}
+
+export const ROULETTE: RouletteSector[] = [
+  { id: 'x2', label: '×2', title: 'Джекпот: монеты ×2', weight: 5, mult: 2, coins: 0, tickets: 0 },
+  { id: 'x15', label: '×1.5', title: 'Монеты ×1.5', weight: 15, mult: 1.5, coins: 0, tickets: 0 },
+  { id: 'x13', label: '×1.3', title: 'Монеты ×1.3', weight: 25, mult: 1.3, coins: 0, tickets: 0 },
+  { id: 'tickets', label: '+30 билетов', title: 'Бонус: 30 билетов', weight: 20, mult: 1, coins: 0, tickets: 30 },
+  { id: 'coins', label: '+200 монет', title: 'Бонус: 200 монет', weight: 20, mult: 1, coins: 200, tickets: 0 },
+  { id: 'plain', label: 'Без бонуса', title: 'Монеты без удвоения', weight: 15, mult: 1, coins: 0, tickets: 0 },
+];
+
+// Случайный сектор по весам. rnd — источник случайности (в тестах фиксируется).
+export function pickSector(rnd: () => number = Math.random): number {
+  const total = ROULETTE.reduce((a, s) => a + s.weight, 0);
+  let x = rnd() * total;
+  for (let i = 0; i < ROULETTE.length; i++) {
+    x -= ROULETTE[i].weight;
+    if (x < 0) return i;
+  }
+  return ROULETTE.length - 1;
+}
+
+// Крутит рулетку: применяет результат к балансу сразу, чтобы не потерять при закрытии окна.
+export function spinRoulette(m: MetaState, sectorIndex: number): { meta: MetaState; sector: RouletteSector; granted: number } | { error: string } {
+  if (!m.spin) return { error: 'Монет для рулетки нет' };
+  const sector = ROULETTE[sectorIndex];
+  const pending = m.spin.coins;
+  const granted = Math.round(pending * sector.mult);
   return {
-    meta: chest ? chest.meta : withWaves,
-    reward: {
-      passed: r.passed,
-      coins: r.coins,
-      points: r.points,
-      perBall,
-      chest: chest ? chest.roll : null,
-      chestOpened: chest ? chest.opened : false,
+    sector,
+    granted,
+    meta: {
+      ...m,
+      coins: m.coins + granted + sector.coins,
+      tickets: m.tickets + sector.tickets,
+      spin: null,
     },
   };
 }

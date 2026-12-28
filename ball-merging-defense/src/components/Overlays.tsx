@@ -1,24 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  MousePointerClick,
-  Flame,
-  Asterisk,
-  Layers,
-  ShieldAlert,
-  Play,
-  RotateCcw,
-  Skull,
-  DoorOpen,
-  Flag,
-  X,
-  Hand,
-  TrendingUp,
-  Trophy,
-  Backpack,
-  Coins,
-  Sparkles,
-  Home,
-} from 'lucide-react';
+import { MousePointerClick, Flame, Asterisk, Layers, ShieldAlert, Play, RotateCcw, Skull, DoorOpen, Flag, X, Hand, TrendingUp, Trophy, Backpack, Coins, Sparkles, Home, Ticket } from 'lucide-react';
 import type { Engine } from '../game/engine';
 import { TYPE_INFO } from '../game/config';
 import type { RunSettlement } from '../game/meta';
@@ -199,34 +180,40 @@ export function GameOverOverlay({
         <div className="text-center text-[11px] font-bold uppercase tracking-wider text-amber-200/80">
           Награда: пройдено волн {settlement?.passed ?? 0}
         </div>
-        <div className="mt-2 flex items-center justify-around gap-2">
-          <div className="flex items-center gap-1.5 text-[15px] font-extrabold tabular-nums text-amber-200">
-            <Coins size={16} className="text-amber-300" />
-            +{settlement?.coins ?? 0}
+        <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+          <div className="flex flex-col items-center gap-0.5 text-[15px] font-extrabold tabular-nums text-amber-200">
+            <span className="flex items-center gap-1">
+              <Coins size={15} className="text-amber-300" />
+              +{settlement?.coins ?? 0}
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-amber-200/60">в рулетку</span>
           </div>
-          <div className="flex items-center gap-1.5 text-[15px] font-extrabold tabular-nums text-fuchsia-200">
-            <Sparkles size={16} className="text-fuchsia-300" />
-            +{settlement?.points ?? 0} ОП
+          <div className="flex flex-col items-center gap-0.5 text-[15px] font-extrabold tabular-nums text-sky-200">
+            <span className="flex items-center gap-1">
+              <Ticket size={15} className="text-sky-300" />
+              +{settlement?.tickets ?? 0}
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-sky-200/60">билеты</span>
+          </div>
+          <div className="flex flex-col items-center gap-0.5 text-[15px] font-extrabold tabular-nums text-fuchsia-200">
+            <span className="flex items-center gap-1">
+              <Sparkles size={15} className="text-fuchsia-300" />
+              +{settlement?.points ?? 0}
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-fuchsia-200/60">ОП</span>
           </div>
         </div>
+        {settlement && settlement.coins > 0 && (
+          <div className="mt-2 text-center text-[11px] leading-snug text-slate-400">
+            Монеты можно удвоить в рулетке в главном меню
+          </div>
+        )}
         {settlement && settlement.points > 0 && (
           <div className="mt-2 text-center text-[11px] leading-snug text-slate-400">
             ОП поровну по колоде: {Object.entries(settlement.perBall)
               .filter(([, v]) => (v ?? 0) > 0)
               .map(([t, v]) => `${TYPE_INFO[t as keyof typeof TYPE_INFO].name} +${v}`)
               .join(', ')}
-          </div>
-        )}
-        {settlement && settlement.chest && (
-          <div className="mt-2 border-t border-white/[0.08] pt-2 text-center text-[12px] text-slate-300">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-fuchsia-200/70">
-              Сундук после забега{settlement.chest.legendary ? ' · легендарный' : ''}
-            </div>
-            <div className="mt-1 font-semibold tabular-nums">
-              +{settlement.chest.coins} монет · +{settlement.chest.points} ОП «{TYPE_INFO[settlement.chest.ball].name}»
-              {settlement.chestOpened ? ' · шарик открыт!' : ''}
-              {settlement.chest.dupCoins > 0 ? ` · дубликат — +${settlement.chest.dupCoins} монет` : ''}
-            </div>
           </div>
         )}
       </div>

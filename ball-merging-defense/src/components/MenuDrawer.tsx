@@ -58,6 +58,7 @@ function Switch({ on }: { on: boolean }) {
 }
 
 export function MenuDrawer({
+  stats,
   accountLabel,
   soundOn,
   motionOn,
@@ -67,6 +68,7 @@ export function MenuDrawer({
   onToggleMotion,
   onClose,
 }: {
+  stats: { bestWave: number; runs: number; tickets: number };
   accountLabel: string;
   soundOn: boolean;
   motionOn: boolean;
@@ -124,7 +126,24 @@ export function MenuDrawer({
 
           <Row icon={Settings} title="Настройки" expanded={open === 'settings'} onClick={() => toggle('settings')} />
           {open === 'settings' && (
-            <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-3">
+            <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-slate-950/60 p-3">
+              <div>
+                <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Статистика</div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-white/[0.04] py-2">
+                    <div className="text-[16px] font-extrabold tabular-nums text-amber-200">{stats.bestWave}</div>
+                    <div className="text-[10px] text-slate-400">рекорд, волна</div>
+                  </div>
+                  <div className="rounded-xl bg-white/[0.04] py-2">
+                    <div className="text-[16px] font-extrabold tabular-nums text-slate-100">{stats.runs}</div>
+                    <div className="text-[10px] text-slate-400">забегов</div>
+                  </div>
+                  <div className="rounded-xl bg-white/[0.04] py-2">
+                    <div className="text-[16px] font-extrabold tabular-nums text-sky-200">{stats.tickets}</div>
+                    <div className="text-[10px] text-slate-400">билетов</div>
+                  </div>
+                </div>
+              </div>
               <button
                 onClick={onToggleMotion}
                 className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left"
