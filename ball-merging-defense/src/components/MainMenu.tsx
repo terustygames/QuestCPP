@@ -311,7 +311,7 @@ export function MainMenu({
           </TileButton>
           {/* гость: нажатие сразу открывает вход в аккаунт (без входа вдвоём не играют) */}
           <TileButton
-            label="С другом"
+            label="Кооперация"
             sub={account.status === 'in' ? 'по сети' : 'войти'}
             subTone={account.status === 'in' ? 'white' : 'amber'}
             onClick={account.status === 'in' ? onCoop : () => setAccountOpen(true)}

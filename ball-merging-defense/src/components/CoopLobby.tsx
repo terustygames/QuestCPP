@@ -121,10 +121,10 @@ export function CoopLobby({
         >
           <ArrowLeft size={18} />
         </button>
-        <div className="font-display text-[17px] font-bold">С другом</div>
+        <div className="font-display text-[17px] font-bold">Кооперация</div>
       </header>
 
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-6 pt-4">
+      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[640px] flex-1 flex-col gap-3 overflow-y-auto px-4 pb-6 pt-4">
         <div className="relative z-10 shrink-0 px-4 text-[11px] text-slate-500">версия игры — {__BUILD_STAMP__}</div>
 
       {notReady ? (
