@@ -47,7 +47,8 @@ function drawOrbMark(x: CanvasRenderingContext2D, type: OrbType, cx: number, cy:
   x.save();
   x.translate(cx, cy);
   // усилитель — светлый шарик: знак рисуем тёмным, чтобы читался
-  const ink = type === 'amp' ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.88)';
+  // тёмный знак на светлых телах (усилитель, молния), белый на остальных
+  const ink = type === 'amp' || type === 'bolt' ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.95)';
   x.strokeStyle = ink;
   x.fillStyle = ink;
   x.lineWidth = 3;
@@ -271,8 +272,58 @@ function drawOrbMark(x: CanvasRenderingContext2D, type: OrbType, cx: number, cy:
   x.restore();
 }
 
-// Плоский "наклейка-шарик": однотонный круг с тёмной кромкой
-// и знаком типа. Без градиентов и свечения — как в референсе.
+// Силуэт каждого типа: [выступы, амплитуда, сжатие по X, сжатие по Y].
+// Амплитуда до 8% (лёгкая волна) — силуэты различаются, но не спорят с полем.
+// Шипастый — отдельный случай: острые шипы (SPIKY_SHAPE).
+const SHAPE: Record<OrbType, [number, number, number, number]> = {
+  fire: [0, 0, 0.9, 1.1],
+  ice: [6, 0.04, 1, 1],
+  bolt: [0, 0, 1.1, 0.92],
+  poison: [3, 0.035, 1, 1],
+  spiky: [12, 0.2, 1, 1],
+  amp: [5, 0.03, 1, 1],
+  nova: [4, 0.05, 1, 1],
+  stun: [0, 0, 1, 0.9],
+  pierce: [0, 0, 1, 1.15],
+  vampire: [2, 0.04, 1, 1],
+  barrage: [7, 0.03, 1, 1],
+  mark: [8, 0.025, 1, 1],
+  gas: [5, 0.06, 1.05, 1],
+  mine: [10, 0.07, 1, 1],
+  bomb: [0, 0, 0.9, 0.9],
+  resonance: [4, 0.02, 1.03, 0.97],
+  bengal: [8, 0.05, 1, 1],
+  swap: [2, 0.08, 1, 1],
+  copy: [3, 0.06, 1, 1],
+  trigger: [1, 0.05, 1, 1],
+};
+
+// Контур шарика по полярной функции: радиус = r * (1 + amp * f(угол)) с растяжением по осям
+function orbPath(x: CanvasRenderingContext2D, type: OrbType, cx: number, cy: number, r: number) {
+  const [k, amp, sx, sy] = SHAPE[type];
+  const N = 160;
+  x.beginPath();
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    let f: number;
+    if (type === 'spiky') {
+      // треугольная волна: острые шипы, между ними плавная впадина
+      const u = ((t * k) / (Math.PI * 2)) % 1;
+      f = 1 - Math.abs(u * 2 - 1);
+    } else {
+      f = k === 0 ? 0 : Math.cos(k * t);
+    }
+    const rr = r * (1 + amp * f);
+    const px = cx + Math.cos(t) * rr * sx;
+    const py = cy + Math.sin(t) * rr * sy;
+    if (i === 0) x.moveTo(px, py);
+    else x.lineTo(px, py);
+  }
+  x.closePath();
+}
+
+// Плоский "наклейка-шарик": однотонный силуэт с тёмной кромкой,
+// знак типа и лицо. Без градиентов и свечения, как в референсе.
 function makeOrbSprite(color: string, dark: string, _glow: string, type: OrbType): HTMLCanvasElement {
   const S = 128;
   const c = document.createElement('canvas');
@@ -281,41 +332,47 @@ function makeOrbSprite(color: string, dark: string, _glow: string, type: OrbType
   const x = c.getContext('2d')!;
   const cx = S / 2;
   const r = 46;
-  // узелок снизу: треугольник выступает из-под тела, шарик похож на воздушный.
-  // Рисуется раньше тела: основание спрятано под телом, наружу торчит верхушка с тёмным контуром.
+  const sy = SHAPE[type][3];
+  // узелок снизу: треугольник выступает из-под тела, шарик похож на воздушный
   x.fillStyle = color;
   x.strokeStyle = dark;
   x.lineWidth = 3;
   x.lineJoin = 'round';
+  const bottom = cx + r * sy;
   x.beginPath();
-  x.moveTo(cx - 13, cx + r - 14);
-  x.lineTo(cx + 13, cx + r - 14);
-  x.lineTo(cx, cx + r + 15);
+  x.moveTo(cx - 13, bottom - 14);
+  x.lineTo(cx + 13, bottom - 14);
+  x.lineTo(cx, bottom + 15);
   x.closePath();
   x.fill();
   x.stroke();
   // тёмная кромка чуть больше тела
   x.fillStyle = dark;
-  x.beginPath();
-  x.arc(cx, cx, r, 0, Math.PI * 2);
+  orbPath(x, type, cx, cx, r);
   x.fill();
-  // однотонное тело
+  // однотонное тело (та же форма, меньше на кромку)
   x.fillStyle = color;
-  x.beginPath();
-  x.arc(cx, cx, r - 5, 0, Math.PI * 2);
+  orbPath(x, type, cx, cx, r - 5);
   x.fill();
-  // знак типа — в верхней части шарика, под ним лицо: два глаза и улыбка
-  drawOrbMark(x, type, cx, cx - 20);
+  // знак типа крупнее, с тенью для контраста на светлых цветах
+  x.save();
+  x.translate(cx, cx - 19);
+  x.scale(1.25, 1.25);
+  x.shadowColor = 'rgba(15,23,42,0.55)';
+  x.shadowBlur = 3;
+  drawOrbMark(x, type, 0, 0);
+  x.restore();
+  // лицо: два глаза и улыбка, ниже знака
   x.fillStyle = 'rgba(15,23,42,0.9)';
   x.strokeStyle = 'rgba(15,23,42,0.9)';
   x.beginPath();
-  x.arc(cx - 13, cx + 6, 4.5, 0, Math.PI * 2);
-  x.arc(cx + 13, cx + 6, 4.5, 0, Math.PI * 2);
+  x.arc(cx - 13, cx + 10, 4.5, 0, Math.PI * 2);
+  x.arc(cx + 13, cx + 10, 4.5, 0, Math.PI * 2);
   x.fill();
   x.lineWidth = 3;
   x.lineCap = 'round';
   x.beginPath();
-  x.arc(cx, cx + 10, 9, 0.2 * Math.PI, 0.8 * Math.PI);
+  x.arc(cx, cx + 14, 9, 0.2 * Math.PI, 0.8 * Math.PI);
   x.stroke();
   return c;
 }
