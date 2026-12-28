@@ -2,18 +2,9 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, ChevronDown, Gamepad2, Settings, User, Volume2, VolumeX, X } from 'lucide-react';
+import { BookOpen, ChevronDown, Settings, User, Volume2, VolumeX, X } from 'lucide-react';
 
-// Тексты управления — те же, что в подсказках первого матча
-const CONTROLS = [
-  'Тапните шарик на поле — он выделится.',
-  'В режиме «Накопление» два одинаковых соседних шарика сливаются двумя тапами.',
-  'Шарик в колоде внизу — тап улучшает его тип, стоит эссенцию.',
-  '«Волна сейчас» запускает волну раньше таймера.',
-  'Нажмите кнопку режима, чтобы переключить режим.',
-];
-
-type Open = 'controls' | 'settings' | null;
+type Open = 'settings' | null;
 
 function Row({
   icon: Icon,
@@ -111,18 +102,6 @@ export function MenuDrawer({
             onClick={onToggleSound}
             right={<Switch on={soundOn} />}
           />
-
-          <Row icon={Gamepad2} title="Управление" expanded={open === 'controls'} onClick={() => toggle('controls')} />
-          {open === 'controls' && (
-            <ul className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-slate-950/60 p-3">
-              {CONTROLS.map((t) => (
-                <li key={t} className="flex gap-2 text-[13px] leading-snug text-slate-300">
-                  <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          )}
 
           <Row icon={Settings} title="Настройки" expanded={open === 'settings'} onClick={() => toggle('settings')} />
           {open === 'settings' && (
