@@ -15,6 +15,7 @@ import {
   endRoomGame,
   leakLives,
   leaveRoom,
+  markOnline,
   publishBoard,
   sendInbox,
   setAgreedSpeed,
@@ -65,6 +66,8 @@ export class CoopSession {
   start(): void {
     // при восстановлении матча прошлые утечки уже учтены в общих жизнях
     this.sentLeak = this.me.leakDamage;
+    // обрыв связи = выход из матча для напарника (он не ждёт); вход снова снимает отметку
+    markOnline(this.code, this.uid).catch(() => {});
     this.unsubs.push(
       watchInfo(this.code, (info) => this.onInfo(info)),
       watchValue(this.code, 'lives', (v) => {
@@ -190,8 +193,12 @@ export class CoopSession {
 
     // 2. готовность к волне
     if (me.status === 'prep' && this.publishedReady !== me.wave) {
-      this.publishedReady = me.wave;
-      setReady(this.code, this.uid, me.wave).catch(() => {});
+      const wave = me.wave;
+      this.publishedReady = wave;
+      // если запись не прошла, пробуем снова на следующем тике (иначе волна не стартует никогда)
+      setReady(this.code, this.uid, wave).catch(() => {
+        if (this.publishedReady === wave) this.publishedReady = -1;
+      });
     }
 
     // 3. утечки → общие жизни (дельта)

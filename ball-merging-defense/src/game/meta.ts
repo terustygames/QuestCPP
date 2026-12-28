@@ -281,7 +281,7 @@ export interface RunSettlement {
   coins: number; // монеты за волны
   points: number; // ОП всего за волны
   perBall: Partial<PointsMap>; // ОП за волны по шарикам колоды
-  chest: ChestRoll; // сундук после забега
+  chest: ChestRoll | null; // сундук после забега; null — ни одной волны не пройдено
   chestOpened: boolean; // сундук открыл шарик, которого не было
 }
 
@@ -298,16 +298,17 @@ export function settleRun(m: MetaState, waveReached: number, roll: ChestRoll): {
     runs: m.runs + 1,
     bestWave: Math.max(m.bestWave, r.passed),
   };
-  const chest = applyChest(withWaves, roll);
+  // сундук только за пройденные волны: иначе выход в первой волне давал бы монеты и шарик
+  const chest = r.passed > 0 ? applyChest(withWaves, roll) : null;
   return {
-    meta: chest.meta,
+    meta: chest ? chest.meta : withWaves,
     reward: {
       passed: r.passed,
       coins: r.coins,
       points: r.points,
       perBall,
-      chest: chest.roll,
-      chestOpened: chest.opened,
+      chest: chest ? chest.roll : null,
+      chestOpened: chest ? chest.opened : false,
     },
   };
 }

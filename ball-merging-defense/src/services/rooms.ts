@@ -12,6 +12,7 @@
 import {
   get,
   onChildAdded,
+  onDisconnect,
   onValue,
   push,
   ref,
@@ -107,6 +108,8 @@ export async function startRoom(code: string): Promise<void> {
 // Выход из комнаты. Если в комнате никого не осталось, комната удаляется.
 export async function leaveRoom(code: string): Promise<void> {
   const uid = myUid();
+  // явный выход: авто-отметка «обрыв связи» больше не нужна (иначе после удаления комнаты запишется мусор)
+  await onDisconnect(roomRef(code, `left/${uid}`)).cancel().catch(() => undefined);
   const infoSnap = await get(roomRef(code, 'info'));
   const info = infoSnap.val() as RoomInfo | null;
   await remove(roomRef(code, `boards/${uid}`));
@@ -165,6 +168,15 @@ export function setAgreedSpeed(code: string, speed: 1 | 2): Promise<void> {
 // Отметка «вышел из матча» (напарник увидит серое поле)
 export function setLeft(code: string, uid: string): Promise<void> {
   return set(roomRef(code, `left/${uid}`), true);
+}
+
+// Присутствие: если связь оборвалась (закрыли вкладку, пропала сеть), сервер сам отметит
+// игрока как вышедшего, и напарник не ждёт его готовности до бесконечности.
+// При входе в матч (в том числе после обновления страницы) отметка снимается.
+export async function markOnline(code: string, uid: string): Promise<void> {
+  const r = roomRef(code, `left/${uid}`);
+  await onDisconnect(r).set(true);
+  await set(r, null);
 }
 
 // Разовая проверка комнаты (для возобновления матча после перезагрузки)

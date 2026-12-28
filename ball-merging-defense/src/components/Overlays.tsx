@@ -217,7 +217,7 @@ export function GameOverOverlay({
               .join(', ')}
           </div>
         )}
-        {settlement && (
+        {settlement && settlement.chest && (
           <div className="mt-2 border-t border-white/[0.08] pt-2 text-center text-[12px] text-slate-300">
             <div className="text-[10px] font-bold uppercase tracking-wider text-fuchsia-200/70">
               Сундук после забега{settlement.chest.legendary ? ' · легендарный' : ''}

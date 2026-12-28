@@ -121,7 +121,7 @@ export function CoopLobby({
         >
           <ArrowLeft size={18} />
         </button>
-        <div className="font-display text-[17px] font-bold">Вдвоём</div>
+        <div className="font-display text-[17px] font-bold">С другом</div>
       </header>
 
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-6 pt-4">
