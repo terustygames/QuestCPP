@@ -23,7 +23,7 @@ export function CurrencyChips({ meta }: { meta: MetaState }) {
       <CurrencyChip
         icon={<Coins size={15} className="shrink-0 text-amber-300" />}
         value={meta.coins}
-        title="Монеты (общие): копятся за пройденные волны и сундуки, тратятся в магазине, на ОП и узлы деревьев"
+        title="Монеты (общие) — копятся за пройденные волны и сундуки, тратятся в магазине, на ОП и узлы деревьев"
       />
     </div>
   );

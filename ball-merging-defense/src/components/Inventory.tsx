@@ -121,7 +121,7 @@ export function Inventory({
 
   const tap = (t: OrbType) => {
     if (!ownsBall(meta, t)) {
-      return showToast(`${TYPE_INFO[t].name} выпадает из сундуков: ежедневного и после забега`);
+      return showToast(`${TYPE_INFO[t].name} выпадает из сундуков — ежедневного и после забега`);
     }
     const r = toggleDeck(meta, t);
     if (r.error) return showToast(r.error);

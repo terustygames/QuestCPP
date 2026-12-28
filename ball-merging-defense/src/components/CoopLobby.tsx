@@ -125,7 +125,7 @@ export function CoopLobby({
       </header>
 
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-6 pt-4">
-        <div className="relative z-10 shrink-0 px-4 text-[11px] text-slate-500">версия игры: {__BUILD_STAMP__}</div>
+        <div className="relative z-10 shrink-0 px-4 text-[11px] text-slate-500">версия игры — {__BUILD_STAMP__}</div>
 
       {notReady ? (
           <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 text-[14px] text-amber-100">

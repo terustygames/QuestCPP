@@ -320,7 +320,7 @@ export function ownsBall(m: MetaState, t: OrbType) {
 
 export function buyBoost(m: MetaState, kind: BoostKind): { meta: MetaState; error?: string } {
   const b = META_CFG.boosts[kind];
-  if (m.coins < b.price) return { meta: m, error: `Не хватает монет: нужно ${b.price}` };
+  if (m.coins < b.price) return { meta: m, error: `Не хватает монет — нужно ${b.price}` };
   return { meta: { ...m, coins: m.coins - b.price, boosts: { ...m.boosts, [kind]: m.boosts[kind] + 1 } } };
 }
 
@@ -329,7 +329,7 @@ export function buyPoints(m: MetaState, t: OrbType): { meta: MetaState; error?: 
   if (!ownsBall(m, t)) return { meta: m, error: 'Сначала откройте шарик' };
   const { price, pack } = META_CFG.points;
   const cost = price * pack;
-  if (m.coins < cost) return { meta: m, error: `Не хватает монет: нужно ${cost}` };
+  if (m.coins < cost) return { meta: m, error: `Не хватает монет — нужно ${cost}` };
   return { meta: { ...m, coins: m.coins - cost, pts: { ...m.pts, [t]: m.pts[t] + pack } } };
 }
 
@@ -338,7 +338,7 @@ export function toggleDeck(m: MetaState, t: OrbType): { meta: MetaState; error?:
   if (!ownsBall(m, t)) return { meta: m, error: 'Шарик ещё не открыт' };
   if (m.deck.includes(t)) return { meta: { ...m, deck: m.deck.filter((x) => x !== t) } };
   if (m.deck.length >= META_CFG.deckSize) {
-    return { meta: m, error: `Колода полна: ${META_CFG.deckSize} шариков. Сначала убери один` };
+    return { meta: m, error: `Колода полна — ${META_CFG.deckSize} шариков. Сначала убери один` };
   }
   return { meta: { ...m, deck: [...m.deck, t] } };
 }
@@ -377,10 +377,10 @@ export function unlockBlocker(m: MetaState, n: SkillNode): string | null {
   if (st === 'open') return 'Уже открыт';
   if (!ownsBall(m, n.type)) return 'Сначала откройте шарик';
   if (st === 'locked') return 'Сначала откройте предыдущий узел ветки';
-  if (st === 'blocked') return 'Путь закрыт выбором: сбросьте дерево, чтобы выбрать другой';
+  if (st === 'blocked') return 'Путь закрыт выбором — сбросьте дерево, чтобы выбрать другой';
   const cost = nodePointsCost(m, n.type);
-  if (m.pts[n.type] < cost) return `Нужно очков прокачки этого шарика: ${cost}`;
-  if (m.coins < n.coins) return `Нужно монет: ${n.coins}`;
+  if (m.pts[n.type] < cost) return `Нужно очков прокачки этого шарика — ${cost}`;
+  if (m.coins < n.coins) return `Нужно монет — ${n.coins}`;
   return null;
 }
 
@@ -436,8 +436,8 @@ export function hasAutoAbility(m: MetaState, t: OrbType): boolean {
 export function autoAbilityBlocker(m: MetaState, t: OrbType): string | null {
   if (!ownsBall(m, t)) return 'Сначала откройте шарик';
   if (hasAutoAbility(m, t)) return 'Автоатака уже куплена';
-  if (!m.nodes.includes(autoNodeId(t))) return 'Откройте путь до автоатаки: последний узел левой ветки';
-  if (m.coins < AUTO_ABILITY.price) return `Нужно монет: ${AUTO_ABILITY.price}`;
+  if (!m.nodes.includes(autoNodeId(t))) return 'Откройте путь до автоатаки — последний узел левой ветки';
+  if (m.coins < AUTO_ABILITY.price) return `Нужно монет — ${AUTO_ABILITY.price}`;
   return null;
 }
 

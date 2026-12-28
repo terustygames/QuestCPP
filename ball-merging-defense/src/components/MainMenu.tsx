@@ -150,7 +150,7 @@ export function MainMenu({
           <button
             onClick={() => setAccountOpen(true)}
             aria-label="Меню аккаунта"
-            title={account.status === 'in' ? `Аккаунт: ${account.login}` : 'Гость. Аккаунт'}
+            title={account.status === 'in' ? `Аккаунт — ${account.login}` : 'Гость. Аккаунт'}
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-slate-950/70 text-slate-200 shadow-lg shadow-black/40 transition active:scale-95"
           >
             <Menu size={18} />
@@ -172,9 +172,9 @@ export function MainMenu({
       {/* заголовок игры */}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-4 text-center">
         <div className="font-display text-[34px] font-black tracking-[0.12em] text-amber-100 [text-shadow:0_0_28px_rgba(251,191,36,0.55),0_2px_4px_rgba(0,0,0,0.6)] sm:text-[44px]">
-          ОРБИТАЛЬ
+          AngryBalls
         </div>
-        <div className="mt-2 text-[11px] font-bold uppercase tracking-[0.35em] text-slate-400">шарики против волн</div>
+        <div className="mt-2 text-[11px] font-bold uppercase tracking-[0.35em] text-slate-400">защита от волн врагов</div>
       </div>
 
       {/* нижний ряд кнопок (в колонке, на широком экране не растягивается) */}

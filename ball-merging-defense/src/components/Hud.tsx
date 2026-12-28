@@ -83,7 +83,7 @@ export function Header({
       style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}
     >
       <div className="font-display hidden bg-gradient-to-r from-cyan-300 via-sky-400 to-violet-400 bg-clip-text text-[15px] font-black tracking-wide text-transparent sm:block">
-        ОРБИТАЛЬ
+        AngryBalls
       </div>
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <Chip icon={<Flag size={13} className="shrink-0 text-amber-300" />} value={g.wave} />
@@ -173,7 +173,7 @@ export function DeckBar({
             data-deck-slot
             data-type={t}
             role="button"
-            title={`${TYPE_INFO[t].name}: уровень ${lvl}. Нажмите — улучшить, зажмите — характеристики`}
+            title={`${TYPE_INFO[t].name} — уровень ${lvl}. Нажмите — улучшить, зажмите — характеристики`}
             onPointerDown={() => startPress(t)}
             onPointerUp={cancelPress}
             onPointerLeave={cancelPress}
@@ -228,7 +228,7 @@ export function RemoteDeck({ g, login }: { g: Engine; login: string }) {
               key={t}
               data-remote-slot
               data-type={t}
-              title={`${TYPE_INFO[t].name}: уровень ${lvl}`}
+              title={`${TYPE_INFO[t].name} — уровень ${lvl}`}
               className={`relative flex h-8 w-8 items-center justify-center rounded-lg border ${
                 lvl > 1 ? 'border-amber-400/40 bg-white/[0.06]' : 'border-white/10 bg-white/[0.04]'
               }`}

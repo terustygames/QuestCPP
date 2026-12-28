@@ -45,9 +45,9 @@ export function loginToEmail(login: string): string {
 // Проверка логина и пароля до отправки в Firebase. null — всё в порядке.
 export function validateCredentials(login: string, password: string): string | null {
   if (!LOGIN_RE.test(login.trim().toLowerCase())) {
-    return 'Логин: 3–20 символов, латинские буквы, цифры и «_»';
+    return 'Логин — 3–20 символов, латинские буквы, цифры и «_»';
   }
-  if (password.length < PASSWORD_MIN) return `Пароль: не меньше ${PASSWORD_MIN} символов`;
+  if (password.length < PASSWORD_MIN) return `Пароль — не меньше ${PASSWORD_MIN} символов`;
   return null;
 }
 
@@ -63,15 +63,15 @@ export function authErrorText(e: unknown): string {
     case 'auth/email-already-in-use':
       return 'Такой логин уже занят';
     case 'auth/weak-password':
-      return `Пароль слабый: не меньше ${PASSWORD_MIN} символов`;
+      return `Пароль слабый — не меньше ${PASSWORD_MIN} символов`;
     case 'auth/invalid-email':
-      return 'Логин не подходит: используйте латиницу, цифры и «_»';
+      return 'Логин не подходит — используйте латиницу, цифры и «_»';
     case 'auth/too-many-requests':
       return 'Слишком много попыток. Подождите немного';
     case 'auth/network-request-failed':
       return 'Нет связи с сервером. Проверьте интернет';
     case 'auth/operation-not-allowed':
-      return 'Вход по логину ещё не включён в Firebase: нужно включить Email/Password (Authentication → Sign-in method). Пока можно играть как гость';
+      return 'Вход по логину ещё не включён в Firebase — нужно включить Email/Password (Authentication → Sign-in method). Пока можно играть как гость';
     default:
       return 'Не удалось войти. Попробуйте ещё раз';
   }

@@ -304,8 +304,19 @@ function makeOrbSprite(color: string, dark: string, _glow: string, type: OrbType
   x.beginPath();
   x.arc(cx, cx, r - 5, 0, Math.PI * 2);
   x.fill();
-  // знак типа (у десяти типов свои метки)
-  drawOrbMark(x, type, cx, cx);
+  // знак типа — в верхней части шарика, под ним лицо: два глаза и улыбка
+  drawOrbMark(x, type, cx, cx - 20);
+  x.fillStyle = 'rgba(15,23,42,0.9)';
+  x.strokeStyle = 'rgba(15,23,42,0.9)';
+  x.beginPath();
+  x.arc(cx - 13, cx + 6, 4.5, 0, Math.PI * 2);
+  x.arc(cx + 13, cx + 6, 4.5, 0, Math.PI * 2);
+  x.fill();
+  x.lineWidth = 3;
+  x.lineCap = 'round';
+  x.beginPath();
+  x.arc(cx, cx + 10, 9, 0.2 * Math.PI, 0.8 * Math.PI);
+  x.stroke();
   return c;
 }
 
@@ -1185,7 +1196,7 @@ function drawScene(
       x.stroke();
       if (fx.lpProgress > 0.25) {
         const tInfo = TYPE_INFO[o.type];
-        const label = `Улучшение ${tInfo.name}: уровень ${g.typeLevels[o.type] + 1} за ${CONFIG.upgradeCost}`;
+        const label = `Улучшение ${tInfo.name} — уровень ${g.typeLevels[o.type] + 1} за ${CONFIG.upgradeCost}`;
         x.font = '700 13px Manrope, system-ui, sans-serif';
         const bw = x.measureText(label).width + 18;
         roundedRect(x, c.x - bw / 2, c.y - 62, bw, 22, 11);
@@ -1370,7 +1381,7 @@ function drawScene(
     const secs = Math.max(0, Math.ceil(g.prepUntil - g.now));
     // в кооперативе надпись «Подготовка к волне N» не показываем (убрана по просьбе)
     if (!g.coop) {
-      drawChip(x, STAGE_W / 2, 44, `До волны ${g.wave}: ${secs} с`, '#fcd34d');
+      drawChip(x, STAGE_W / 2, 44, `До волны ${g.wave} — ${secs} с`, '#fcd34d');
     }
     const bossName = g.nextWaveBoss && g.pendingBossId ? BOSS_DEFS[g.pendingBossId as BossId].name : '';
     drawChip(
@@ -1378,8 +1389,8 @@ function drawScene(
       STAGE_W / 2,
       STAGE_H - 46,
       g.nextWaveBoss
-        ? `Следующая волна: босс ${bossName}, врагов ${g.nextWaveSize}`
-        : `Следующая волна: врагов ${g.nextWaveSize}`,
+        ? `Следующая волна — босс ${bossName}, врагов ${g.nextWaveSize}`
+        : `Следующая волна — врагов ${g.nextWaveSize}`,
       g.nextWaveBoss ? '#f0abfc' : '#94a3b8',
     );
   } else if (g.status === 'wave') {
@@ -1388,7 +1399,7 @@ function drawScene(
       x,
       STAGE_W / 2,
       44,
-      bossOnField ? `Врагов: ${g.enemiesLeft}, босс на поле` : `Врагов: ${g.enemiesLeft}`,
+      bossOnField ? `Врагов — ${g.enemiesLeft}, босс на поле` : `Врагов — ${g.enemiesLeft}`,
       '#fda4af',
     );
   }

@@ -261,7 +261,7 @@ function SkillTree({
     onUpdate(() => r.meta);
     setConfirmReset(false);
     setSel(rootId(type));
-    onToast(`Дерево сброшено: ОП «${info.name}» +${r.refundPoints}, монеты +${r.refundCoins}`);
+    onToast(`Дерево сброшено — ОП «${info.name}» +${r.refundPoints}, монеты +${r.refundCoins}`);
   };
 
   const node: SkillNode | null = sel === rootId(type) ? null : NODE_BY_ID[sel] ?? null;
@@ -273,7 +273,7 @@ function SkillTree({
     if (r.error) return onToast(r.error);
     onUpdate(() => r.meta);
     sfx.upgrade();
-    onToast(`«${info.name}»: автоатака куплена`);
+    onToast(`«${info.name}» — автоатака куплена`);
   };
   const autoOwned = hasAutoAbility(meta, type);
   const autoWhy = autoAbilityBlocker(meta, type);

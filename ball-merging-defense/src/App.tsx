@@ -181,7 +181,7 @@ export default function App() {
           setAuthNotice(null);
           setAccount({ status: 'in', login, uid: user.uid });
         } catch (e) {
-          setAuthNotice(`Не удалось войти в аккаунт: ${errorMessage(e)}`);
+          setAuthNotice(`Не удалось войти в аккаунт — ${errorMessage(e)}`);
           await signOutPlayer().catch(() => undefined);
         }
       }),
@@ -323,7 +323,7 @@ export default function App() {
     const code = pend.code;
     if (account.status !== 'in' || account.uid !== pend.uid || !code) {
       clearRun();
-      setNotice('Матч не восстановлен: войдите в тот же аккаунт');
+      setNotice('Матч не восстановлен — войдите в тот же аккаунт');
       return;
     }
     checkRoom(code)
@@ -342,7 +342,7 @@ export default function App() {
       })
       .catch(() => {
         clearRun();
-        setNotice('Не удалось восстановить матч: нет связи с сервером');
+        setNotice('Не удалось восстановить матч — нет связи с сервером');
       });
   }, [authReady, account.status, account.uid]);
 

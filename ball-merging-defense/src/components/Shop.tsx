@@ -72,7 +72,7 @@ export function Shop({
                   Если шарика ещё нет, его ОП открывают. Раз в сутки.
                 </div>
                 <div className="mt-1 text-[12px] font-bold text-amber-200/80">
-                  {left > 0 ? `Шариков ещё не открыто: ${left}` : 'Все шарики открыты'}
+                  {left > 0 ? `Шариков ещё не открыто — ${left}` : 'Все шарики открыты'}
                 </div>
               </div>
             </div>
