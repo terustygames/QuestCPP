@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Engine, type EngineEvent } from './game/engine';
 import { CONFIG, type BossId, type OrbType } from './game/config';
-import { initAudio, setMuted } from './game/audio';
+import { initAudio, isSoundOn, setMuted } from './game/audio';
 import { describeMods } from './game/skills';
 import {
   defaultMeta,
@@ -250,7 +250,9 @@ export default function App() {
   const [speed, setSpeed] = useState(1);
   // кооператив: мой голос за скорость (null — голоса нет); скорость меняется, когда голоса совпали
   const [speedVote, setSpeedVote] = useState<number | null>(null);
-  const [muted, setMutedState] = useState(false);
+  // звук общий с меню (хранится в audio.ts); здесь только перерисовка после переключения
+  const muted = !isSoundOn();
+  const [, setSoundTick] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
   // номер волны, для которой рулетка уже отыграна (не показывать дважды)
   const [rouletteWave, setRouletteWave] = useState(0);
@@ -446,10 +448,8 @@ export default function App() {
   };
 
   const toggleMute = () => {
-    setMutedState((m) => {
-      setMuted(!m);
-      return !m;
-    });
+    setMuted(!muted);
+    setSoundTick((t) => t + 1);
   };
 
   const playing = g.status === 'prep' || g.status === 'wave';
@@ -500,6 +500,7 @@ export default function App() {
           onCreateAccount={createAccount}
           onSignIn={signIn}
           onLogout={logout}
+          onTutorial={() => setTutorialOpen(true)}
         />
       )}
 

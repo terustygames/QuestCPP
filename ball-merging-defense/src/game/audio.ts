@@ -3,7 +3,20 @@
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let muted = false;
+// Звук выключен пользователем: запоминаем в браузере
+const SOUND_KEY = 'orbital_sound_v1';
+function readSoundOff(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_KEY) === '0';
+  } catch {
+    return false;
+  }
+}
+let muted = readSoundOff();
+
+export function isSoundOn(): boolean {
+  return !muted;
+}
 
 export function initAudio() {
   if (!ctx) {
@@ -13,7 +26,7 @@ export function initAudio() {
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.4;
+      master.gain.value = muted ? 0 : 0.4;
       master.connect(ctx.destination);
     } catch {
       // звук недоступен — просто играем молча
@@ -24,6 +37,11 @@ export function initAudio() {
 
 export function setMuted(m: boolean) {
   muted = m;
+  try {
+    window.localStorage.setItem(SOUND_KEY, m ? '0' : '1');
+  } catch {
+    // без localStorage настройка живёт до перезагрузки
+  }
   if (master && ctx) master.gain.value = m ? 0 : 0.4;
 }
 

@@ -38,7 +38,7 @@ const PULL_RANGE = 240; // радиус притяжения курсора
 const BURST_RANGE = 300; // радиус взрыва по клику
 const MAX_SPEED = 360;
 
-export function MenuBackground() {
+export function MenuBackground({ animated = true }: { animated?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -328,7 +328,7 @@ export function MenuBackground() {
     window.addEventListener('pointerdown', onDown, { passive: true });
     window.addEventListener('pointerout', onLeave);
 
-    if (reduce) {
+    if (reduce || !animated) {
       // без движения: один кадр, фон статичный
       step(0);
       draw();
@@ -343,7 +343,7 @@ export function MenuBackground() {
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerout', onLeave);
     };
-  }, []);
+  }, [animated]);
 
   return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]" />;
 }

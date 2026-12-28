@@ -8,6 +8,9 @@ import { AccountDrawer, type AccountView } from './AccountDrawer';
 import { MenuBackground } from './MenuBackground';
 import { META_CFG, chestReady, deckReady, todayKey, type MetaState } from '../game/meta';
 import { CurrencyChips } from './common';
+import { MenuDrawer } from './MenuDrawer';
+import { isSoundOn, setMuted } from '../game/audio';
+import { loadSettings, saveSettings, type GameSettings } from '../game/settings';
 import { orbSpriteUrl } from './GameStage';
 import type { OrbType } from '../game/config';
 
@@ -137,6 +140,7 @@ export function MainMenu({
   onCreateAccount,
   onSignIn,
   onLogout,
+  onTutorial,
 }: {
   meta: MetaState;
   onPlay: () => void;
@@ -148,16 +152,24 @@ export function MainMenu({
   onCreateAccount: (login: string, password: string) => Promise<void>;
   onSignIn: (login: string, password: string) => Promise<void>;
   onLogout: () => Promise<void>;
+  onTutorial: () => void;
 }) {
   const ready = deckReady(meta);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(isSoundOn);
+  const [settings, setSettings] = useState<GameSettings>(loadSettings);
+  const changeSettings = (next: GameSettings) => {
+    setSettings(next);
+    saveSettings(next);
+  };
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b0e18] text-white">
       {/* фон: космос с мягкой туманностью и звёздами */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,#3b2a7a_0%,#1a1446_42%,#0b0e18_78%)]" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_70%,rgba(168,85,247,0.22),transparent_45%)]" />
       {/* интерактивный фон: янтарные шары реагируют на указатель и касание */}
-      <MenuBackground />
+      <MenuBackground animated={settings.menuMotion} />
 
       {/* янтарные световые пятна по краям (не в центре) */}
       <div className="pointer-events-none absolute -left-24 top-[30%] h-64 w-64 rounded-full bg-amber-400/15 blur-3xl" />
@@ -194,15 +206,38 @@ export function MainMenu({
         <div className="flex items-center gap-1.5">
           <CurrencyChips meta={meta} />
           <button
-            onClick={() => setAccountOpen(true)}
-            aria-label="Меню аккаунта"
-            title={account.status === 'in' ? `Аккаунт — ${account.login}` : 'Гость. Аккаунт'}
+            onClick={() => setMenuOpen(true)}
+            aria-label="Меню"
+            title="Меню"
+            
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-slate-950/70 text-slate-200 shadow-lg shadow-black/40 transition active:scale-95"
           >
             <Menu size={18} />
           </button>
         </div>
       </header>
+
+      {menuOpen && (
+        <MenuDrawer
+          accountLabel={account.status === 'in' ? `Вы вошли как ${account.login}` : 'Гость. Войти или создать'}
+          soundOn={soundOn}
+          motionOn={settings.menuMotion}
+          onAccount={() => {
+            setMenuOpen(false);
+            setAccountOpen(true);
+          }}
+          onTutorial={() => {
+            setMenuOpen(false);
+            onTutorial();
+          }}
+          onToggleSound={() => {
+            setMuted(soundOn);
+            setSoundOn(!soundOn);
+          }}
+          onToggleMotion={() => changeSettings({ ...settings, menuMotion: !settings.menuMotion })}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
 
       {accountOpen && (
         <AccountDrawer
