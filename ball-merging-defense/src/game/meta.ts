@@ -30,7 +30,7 @@ export const META_CFG = {
   refundCoinsShare: 0.5,
   // покупка ОП за монеты: только для открытых шариков, пачкой
   points: { price: 25, pack: 5 },
-  // сундук (ежедневный и после каждого забега — одна таблица)
+  // сундуки: ежедневный (в магазине) и за билеты. ОП на выпадение шариков не влияют.
   chest: {
     coinsMin: 60,
     coinsMax: 150,
@@ -40,9 +40,11 @@ export const META_CFG = {
     legendaryChance: 1 / 50,
     legendaryPointsMin: 6,
     legendaryPointsMax: 10,
-    // легендарный дубликат (шарик уже открыт): монеты в общий баланс сверх ОП
-    dupCoins: 120,
+    // шанс, что из ежедневного сундука выпадет закрытый шарик («если повезёт»)
+    ballChance: 0.1,
   },
+  // сундук за билеты: шарики выпадают чаще
+  ticketChest: { price: 30, ballChance: 0.35 },
   boosts: {
     essence: { amount: 40, price: 120, title: 'Запас эссенции', desc: '+40 эссенции на старт забега' },
     lives: { amount: 5, price: 200, title: 'Запас жизней', desc: '+5 жизней на старт забега' },
@@ -213,50 +215,59 @@ export function chestReady(m: MetaState, today: string): boolean {
 // ---------- Сундуки ----------
 export interface ChestRoll {
   coins: number;
-  points: number; // ОП шарику ball
-  ball: OrbType; // шарик, которому выпали ОП (если не открыт — выпадение его открывает)
+  points: number; // ОП одному открытому шарику (pointsBall)
+  pointsBall: OrbType;
+  ball: OrbType | null; // закрытый шарик, который открыт этим сундуком; null — не выпал
   legendary: boolean;
-  dupCoins: number; // монеты за легендарный дубликат (шарик уже открыт), иначе 0
 }
 
 const rangeInt = (lo: number, hi: number, rnd: () => number) => lo + Math.floor(rnd() * (hi - lo + 1));
 
-// Один бросок сундука. Одна таблица для ежедневного и сундука после забега.
-export function rollChest(rnd: () => number = Math.random): ChestRoll {
+// Один бросок сундука. Шарик выпадает только с шансом ballChance и только закрытый.
+// ОП уходят случайному открытому шарику и на выпадение не влияют.
+export function rollChest(m: MetaState, ballChance: number, rnd: () => number = Math.random): ChestRoll {
   const c = META_CFG.chest;
   const coins = rangeInt(c.coinsMin, c.coinsMax, rnd);
   const legendary = rnd() < c.legendaryChance;
   const points = legendary
     ? rangeInt(c.legendaryPointsMin, c.legendaryPointsMax, rnd)
     : rangeInt(c.pointsMin, c.pointsMax, rnd);
-  const ball = ALL_TYPES[Math.floor(rnd() * ALL_TYPES.length)];
-  return { coins, points, ball, legendary, dupCoins: 0 };
+  const owned = m.owned.length ? m.owned : ALL_TYPES;
+  const pointsBall = owned[Math.floor(rnd() * owned.length)];
+  const locked = ALL_TYPES.filter((t) => !m.owned.includes(t));
+  const ball = locked.length > 0 && rnd() < ballChance ? locked[Math.floor(rnd() * locked.length)] : null;
+  return { coins, points, pointsBall, ball, legendary };
 }
 
-// Применить бросок к мете: монеты, ОП шарику, открытие шарика, легендарный дубликат.
-export function applyChest(
-  m: MetaState,
-  roll: ChestRoll
-): { meta: MetaState; roll: ChestRoll; opened: boolean } {
-  const wasOwned = m.owned.includes(roll.ball);
-  const dupCoins = roll.legendary && wasOwned ? META_CFG.chest.dupCoins : 0;
-  const pts = { ...m.pts, [roll.ball]: m.pts[roll.ball] + roll.points };
+// Применить бросок к мете: монеты, ОП, открытие шарика (только если он закрыт)
+export function applyChest(m: MetaState, roll: ChestRoll): { meta: MetaState; roll: ChestRoll; opened: boolean } {
+  const owned = roll.ball && !m.owned.includes(roll.ball) ? [...m.owned, roll.ball] : m.owned;
+  const pts = { ...m.pts, [roll.pointsBall]: m.pts[roll.pointsBall] + roll.points };
   return {
-    opened: !wasOwned,
-    roll: { ...roll, dupCoins },
-    meta: {
-      ...m,
-      coins: m.coins + roll.coins + dupCoins,
-      pts,
-      owned: wasOwned ? m.owned : [...m.owned, roll.ball],
-    },
+    opened: roll.ball !== null,
+    roll,
+    meta: { ...m, coins: m.coins + roll.coins, pts, owned },
   };
 }
 
 // Ежедневный сундук: один раз в день
 export function openChest(m: MetaState, today: string, rnd: () => number = Math.random) {
-  const applied = applyChest(m, rollChest(rnd));
+  const applied = applyChest(m, rollChest(m, META_CFG.chest.ballChance, rnd));
   return { ...applied, meta: { ...applied.meta, chestDay: today } };
+}
+
+// Сундук за билеты: сколько угодно раз, пока есть билеты
+export function openTicketChest(
+  m: MetaState,
+  rnd: () => number = Math.random
+): { meta: MetaState; roll: ChestRoll; opened: boolean } | { error: string } {
+  const price = META_CFG.ticketChest.price;
+  if (m.tickets < price) return { error: `Не хватает билетов — нужно ${price}` };
+  const applied = applyChest(
+    { ...m, tickets: m.tickets - price },
+    rollChest(m, META_CFG.ticketChest.ballChance, rnd)
+  );
+  return applied;
 }
 
 // Сколько шариков ещё не открыто (для подсказок в магазине)

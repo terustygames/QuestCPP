@@ -2,7 +2,7 @@
 // Каждый день 6 предложений: пачки очков прокачки для открытых шариков и иногда один закрытый шарик.
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Check, Clock, Coins, Gift, Sparkles } from 'lucide-react';
+import { Check, Clock, Coins, Gift, Sparkles, Ticket } from 'lucide-react';
 import { TYPE_INFO } from '../game/config';
 import { sfx } from '../game/audio';
 import {
@@ -11,6 +11,8 @@ import {
   ensureShop,
   lockedBallsLeft,
   openChest,
+  META_CFG,
+  openTicketChest,
   type ChestRoll,
   type MetaState,
   type ShopOffer,
@@ -69,6 +71,17 @@ export function Shop({
 
   const doChest = () => {
     const r = openChest(meta, today);
+    onUpdate(() => r.meta);
+    setLastChest({ roll: r.roll, opened: r.opened });
+    sfx.clear();
+  };
+
+  const doTicketChest = () => {
+    const r = openTicketChest(meta);
+    if ('error' in r) {
+      showToast(r.error);
+      return;
+    }
     onUpdate(() => r.meta);
     setLastChest({ roll: r.roll, opened: r.opened });
     sfx.clear();
@@ -144,6 +157,23 @@ export function Shop({
               {lastChest && <ChestReport result={lastChest} />}
             </div>
           </Section>
+
+          <Section title="Сундук за билеты">
+            <div className="flex items-center gap-3 rounded-2xl border border-sky-400/25 bg-sky-500/[0.06] p-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-sky-300/30 bg-sky-500/15 text-sky-300">
+                <Ticket size={24} />
+              </div>
+              <div className="min-w-0 flex-1 text-[15px] font-extrabold text-slate-100">Сундук</div>
+              <button
+                onClick={doTicketChest}
+                disabled={meta.tickets < META_CFG.ticketChest.price}
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-br from-sky-300 to-sky-500 px-4 text-[14px] font-extrabold text-slate-950 transition enabled:active:scale-[0.97] disabled:border disabled:border-white/10 disabled:bg-none disabled:text-slate-500"
+              >
+                <Ticket size={15} />
+                {META_CFG.ticketChest.price}
+              </button>
+            </div>
+          </Section>
         </div>
       </div>
       <Toast msg={toast} />
@@ -205,9 +235,9 @@ function OfferCard({
   );
 }
 
-// Итог открытия сундука: монеты, ОП шарику, открыт ли шарик, дубликат
+// Итог открытия сундука: монеты, ОП, выпал ли закрытый шарик
 function ChestReport({ result }: { result: ChestResult }) {
-  const { roll, opened } = result;
+  const { roll } = result;
   return (
     <div className="mt-3 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2">
       <div className="flex items-center justify-center gap-4 text-[15px] font-extrabold tabular-nums">
@@ -219,17 +249,17 @@ function ChestReport({ result }: { result: ChestResult }) {
         </span>
       </div>
       <div className="mt-2 flex items-center justify-center gap-2 text-[13px] font-bold text-emerald-300">
-        <img src={orbSpriteUrl(roll.ball)} alt="" draggable={false} className="h-8 w-8" />
-        {TYPE_INFO[roll.ball].name}
-        {opened ? ' — шарик открыт!' : ''}
+        {roll.ball ? (
+          <>
+            <img src={orbSpriteUrl(roll.ball)} alt="" draggable={false} className="h-8 w-8" />
+            {TYPE_INFO[roll.ball].name} — открыт!
+          </>
+        ) : (
+          <span className="text-slate-400">Шарик не выпал</span>
+        )}
       </div>
       {roll.legendary && (
         <div className="mt-1 text-center text-[12px] font-bold text-amber-300">Легендарный сундук!</div>
-      )}
-      {roll.dupCoins > 0 && (
-        <div className="mt-1 text-center text-[12px] text-slate-400">
-          Легендарный дубликат: +{roll.dupCoins} монет в общий баланс
-        </div>
       )}
     </div>
   );
