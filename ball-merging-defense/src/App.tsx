@@ -524,6 +524,8 @@ export default function App() {
             onHelp={() => setHelpOpen(true)}
           />
 
+          {/* на широком экране поле и кнопки в одной колонке (не растягиваются на весь монитор) */}
+          <div className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col">
           <div className="relative flex min-h-0 flex-1 flex-col gap-1 px-2 pt-2 sm:px-4">
             {/* кооператив: над полем напарника — его ник и колода с уровнями (только просмотр) */}
             {coopOn && <RemoteDeck g={remote} login={remoteLogin} />}
@@ -616,6 +618,7 @@ export default function App() {
               />
             </>
           )}
+          </div>
 
           {/* рулетка: перед каждой босс-волной (каждая пятая) в подготовке */}
           {g.status === 'prep' &&

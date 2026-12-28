@@ -136,6 +136,8 @@ export function Inventory({
       <TopBar title="Инвентарь" onBack={onBack} right={<CurrencyChips meta={meta} />} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-8">
+        {/* на широком экране контент в узкой колонке, иначе карточки растягиваются на весь монитор */}
+        <div className="mx-auto w-full max-w-[760px]">
         <section className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
           <div className="mb-2 flex items-center justify-between">
             <div className="text-[14px] font-extrabold text-slate-100">Колода</div>
@@ -176,6 +178,7 @@ export function Inventory({
               onLong={setDetail}
             />
           ))}
+        </div>
         </div>
       </div>
 
