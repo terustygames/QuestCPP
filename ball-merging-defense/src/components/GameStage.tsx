@@ -339,10 +339,11 @@ function makeOrbSprite(color: string, dark: string, _glow: string, type: OrbType
   x.lineWidth = 3;
   x.lineJoin = 'round';
   const bottom = cx + r * sy;
+  // вершина вверх (^): уходит под тело, основание внизу
   x.beginPath();
-  x.moveTo(cx - 13, bottom - 14);
-  x.lineTo(cx + 13, bottom - 14);
-  x.lineTo(cx, bottom + 15);
+  x.moveTo(cx, bottom - 14);
+  x.lineTo(cx + 13, bottom + 15);
+  x.lineTo(cx - 13, bottom + 15);
   x.closePath();
   x.fill();
   x.stroke();
