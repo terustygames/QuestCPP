@@ -6,8 +6,6 @@ import { Check, Clock, Coins, Gift, Sparkles } from 'lucide-react';
 import { TYPE_INFO } from '../game/config';
 import { sfx } from '../game/audio';
 import {
-  META_CFG,
-  SHOP_CFG,
   buyOffer,
   chestReady,
   ensureShop,
@@ -57,7 +55,6 @@ export function Shop({
   const [, setClock] = useState(0);
   const canChest = chestReady(meta, today);
   const left = lockedBallsLeft(meta);
-  const { chest } = META_CFG;
 
   // новый день: набор предложений составляется заново и фиксируется в сохранении
   useEffect(() => {
@@ -115,9 +112,6 @@ export function Shop({
               ))}
             </div>
             {offers.length === 0 && <div className="px-1 text-[13px] text-slate-500">Магазин открывается…</div>}
-            <p className="mt-2 px-1 text-[11px] leading-snug text-slate-500">
-              Очки прокачки стоят {SHOP_CFG.pointPrice} монет за 1 ОП. Закрытый шарик появляется не каждый день.
-            </p>
           </Section>
 
           <Section title="Ежедневный сундук">
@@ -128,10 +122,6 @@ export function Shop({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-extrabold text-slate-100">Сундук дня</div>
-                  <div className="text-[12px] leading-snug text-slate-400">
-                    Монеты {chest.coinsMin}–{chest.coinsMax} и {chest.pointsMin}–{chest.pointsMax} ОП одному шарику. Если
-                    шарика ещё нет, его ОП открывают. Раз в сутки.
-                  </div>
                   <div className="mt-1 text-[12px] font-bold text-amber-200/80">
                     {left > 0 ? `Шариков ещё не открыто — ${left}` : 'Все шарики открыты'}
                   </div>
@@ -153,10 +143,6 @@ export function Shop({
               )}
               {lastChest && <ChestReport result={lastChest} />}
             </div>
-            <p className="mt-2 px-1 text-[11px] leading-snug text-slate-500">
-              Сундук дня открывается раз в сутки. Легендарный выпадает с шансом 1 из {Math.round(1 / chest.legendaryChance)}:
-              в нём {chest.legendaryPointsMin}–{chest.legendaryPointsMax} ОП одному шарику.
-            </p>
           </Section>
         </div>
       </div>

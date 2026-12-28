@@ -94,7 +94,7 @@ export function MenuDrawer({
 
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-6">
           <Row icon={User} title="Аккаунт" sub={accountLabel} onClick={onAccount} />
-          <Row icon={BookOpen} title="Пройти обучение" sub="Подсказки на первом матче" onClick={onTutorial} />
+          <Row icon={BookOpen} title="Пройти обучение" onClick={onTutorial} />
           <Row
             icon={soundOn ? Volume2 : VolumeX}
             title="Звук"
@@ -129,7 +129,6 @@ export function MenuDrawer({
               >
                 <span>
                   <span className="block text-[14px] font-bold text-slate-100">Движение фона меню</span>
-                  <span className="block text-[12px] text-slate-400">Шарики летают и реагируют на касание</span>
                 </span>
                 <Switch on={motionOn} />
               </button>

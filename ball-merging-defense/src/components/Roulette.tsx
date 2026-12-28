@@ -81,7 +81,7 @@ export function Roulette({
         </div>
 
         <div className="mt-2 text-center text-[13px] text-slate-400">
-          Ждут рулетки <span className="font-bold text-amber-200">{pending}</span> монет. Крутите, чтобы удвоить или получить бонус.
+          Ждут рулетки <span className="font-bold text-amber-200">{pending}</span> монет.
         </div>
 
         {/* колесо */}

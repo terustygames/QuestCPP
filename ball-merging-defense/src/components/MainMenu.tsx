@@ -280,7 +280,6 @@ export function MainMenu({
               </span>
               <span>
                 <span className="block text-[14px] font-extrabold text-amber-100">Рулетка</span>
-                <span className="block text-[11px] text-amber-200/70">Удвойте награду за забег</span>
               </span>
             </span>
             <span className="flex items-center gap-1 text-[15px] font-extrabold tabular-nums text-amber-200">

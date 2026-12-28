@@ -154,11 +154,6 @@ export function Inventory({
               <DeckSlot key={i} t={meta.deck[i]} onTap={tap} onLong={setDetail} />
             ))}
           </div>
-          <p className="mt-2 text-[12px] leading-snug text-slate-500">
-            В забеге поле заполняется только шариками колоды. Тап по шарику ниже — в колоду или из неё. Зажми шарик —
-            описание и дерево навыков. Очки прокачки (ОП) есть у каждого шарика отдельно: за пройденные волны они делятся
-            поровну между шариками колоды.
-          </p>
           {!full && (
             <p className="mt-1 text-[12px] font-semibold text-amber-300/90">
               Соберите колоду до {META_CFG.deckSize} шариков, чтобы начать забег.

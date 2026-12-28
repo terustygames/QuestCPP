@@ -203,11 +203,6 @@ export function GameOverOverlay({
             <span className="text-[10px] font-bold uppercase tracking-wide text-fuchsia-200/60">ОП</span>
           </div>
         </div>
-        {settlement && settlement.coins > 0 && (
-          <div className="mt-2 text-center text-[11px] leading-snug text-slate-400">
-            Монеты можно удвоить в рулетке в главном меню
-          </div>
-        )}
         {settlement && settlement.points > 0 && (
           <div className="mt-2 text-center text-[11px] leading-snug text-slate-400">
             ОП поровну по колоде: {Object.entries(settlement.perBall)
