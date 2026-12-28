@@ -5,16 +5,9 @@ import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Backpack, Menu, Sparkles, Store, Swords, Users } from 'lucide-react';
 import { AccountDrawer, type AccountView } from './AccountDrawer';
-import { META_CFG, deckReady, type MetaState } from '../game/meta';
+import { MenuBackground } from './MenuBackground';
+import { META_CFG, chestReady, deckReady, todayKey, type MetaState } from '../game/meta';
 import { CurrencyChips } from './common';
-
-// Звёздный фон: фиксированные точки (без случайности, чтобы не мигало при перерисовке)
-const STARS = Array.from({ length: 34 }, (_, i) => ({
-  x: (i * 37) % 100,
-  y: (i * 53 + 11) % 100,
-  s: 1 + (i % 3) * 0.7,
-  o: 0.25 + (i % 5) * 0.12,
-}));
 
 // Глянцевый шар для значка рекорда
 const GOLD: CSSProperties = {
@@ -105,13 +98,8 @@ export function MainMenu({
       {/* фон: космос с мягкой туманностью и звёздами */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,#3b2a7a_0%,#1a1446_42%,#0b0e18_78%)]" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_70%,rgba(168,85,247,0.22),transparent_45%)]" />
-      {STARS.map((st, i) => (
-        <span
-          key={i}
-          className="pointer-events-none absolute rounded-full bg-white"
-          style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.s, height: st.s, opacity: st.o }}
-        />
-      ))}
+      {/* интерактивный фон: янтарные шары реагируют на указатель и касание */}
+      <MenuBackground />
 
       {/* янтарные световые пятна по краям (не в центре) */}
       <div className="pointer-events-none absolute -left-24 top-[30%] h-64 w-64 rounded-full bg-amber-400/15 blur-3xl" />
@@ -189,7 +177,7 @@ export function MainMenu({
           </div>
         )}
         <div className="flex items-start justify-between gap-1">
-          <TileButton label="Магазин" onClick={onShop}>
+          <TileButton label="Магазин" badge={chestReady(meta, todayKey())} onClick={onShop}>
             <Store size={34} className="text-amber-300" />
           </TileButton>
           <TileButton

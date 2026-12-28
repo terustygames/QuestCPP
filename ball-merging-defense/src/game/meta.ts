@@ -66,6 +66,7 @@ export interface MetaState {
   chestDay: string; // дата последнего открытого ежедневного сундука (YYYY-MM-DD), '' — не открывали
   runs: number;
   bestWave: number;
+  shop: ShopState; // ежедневный магазин: предложения на день и купленное
 }
 
 export function emptyPoints(): PointsMap {
@@ -84,6 +85,7 @@ export function defaultMeta(): MetaState {
     runs: 0,
     bestWave: 0,
     autoAbility: [],
+    shop: { day: '', offers: [], bought: [] },
   };
 }
 
@@ -172,6 +174,7 @@ export function parseMeta(input: unknown): MetaState {
       chestDay: typeof d.chestDay === 'string' ? d.chestDay : '',
       runs: num(d.runs, 0),
       bestWave: num(d.bestWave, 0),
+      shop: parseShop(d.shop),
     };
   } catch {
     return base;
@@ -311,6 +314,111 @@ export function settleRun(m: MetaState, waveReached: number, roll: ChestRoll): {
       chestOpened: chest ? chest.opened : false,
     },
   };
+}
+
+// ---------- Ежедневный магазин ----------
+// Каждый день — 6 предложений: пачки ОП для открытых шариков и, иногда, один закрытый шарик.
+// Набор фиксируется в сохранении на весь день и не меняется при покупках.
+export const SHOP_CFG = {
+  slots: 6,
+  pointPrice: 5, // монет за 1 ОП (как у пачек прокачки)
+  packs: [5, 10, 15, 20], // размеры пачек ОП
+  ballPrice: 1000, // закрытый шарик в магазине
+  ballChance: 0.5, // вероятность, что в день есть шарик на продажу
+} as const;
+
+export interface ShopOffer {
+  id: string;
+  kind: 'points' | 'ball';
+  ball: OrbType;
+  amount: number; // ОП пачки; для шарика 0
+  price: number; // монеты
+}
+
+export interface ShopState {
+  day: string; // день, для которого составлен набор ('' — ещё не составляли)
+  offers: ShopOffer[];
+  bought: string[]; // id предложений, купленных в этот день
+}
+
+function parseShop(input: unknown): ShopState {
+  const empty: ShopState = { day: '', offers: [], bought: [] };
+  if (!input || typeof input !== 'object') return empty;
+  const d = input as Partial<ShopState>;
+  const offers: ShopOffer[] = Array.isArray(d.offers)
+    ? d.offers
+        .filter(
+          (o): o is ShopOffer =>
+            !!o &&
+            typeof o.id === 'string' &&
+            (o.kind === 'points' || o.kind === 'ball') &&
+            ALL_TYPES.includes(o.ball) &&
+            typeof o.amount === 'number' &&
+            typeof o.price === 'number'
+        )
+        .slice(0, SHOP_CFG.slots)
+    : [];
+  const bought = Array.isArray(d.bought) ? d.bought.filter((x) => typeof x === 'string') : [];
+  return { day: typeof d.day === 'string' ? d.day : '', offers, bought };
+}
+
+// Набор предложений на день. rnd — источник случайности (в тестах фиксируется).
+export function rollShop(owned: OrbType[], rnd: () => number = Math.random): ShopOffer[] {
+  const shuffle = <T,>(arr: T[]): T[] => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const locked = ALL_TYPES.filter((t) => !owned.includes(t));
+  const withBall = locked.length > 0 && rnd() < SHOP_CFG.ballChance;
+  const pointSlots = SHOP_CFG.slots - (withBall ? 1 : 0);
+  const offers: ShopOffer[] = [];
+  const owners = shuffle(owned);
+  const used = new Set<string>();
+  for (let i = 0; i < pointSlots && owners.length > 0; i++) {
+    const ball = owners[i % owners.length];
+    // ищем пачку, которой ещё нет в наборе (шариков может быть меньше, чем слотов)
+    let amount: number = SHOP_CFG.packs[0];
+    for (let tries = 0; tries < 20; tries++) {
+      amount = SHOP_CFG.packs[Math.floor(rnd() * SHOP_CFG.packs.length)];
+      if (!used.has(`${ball}:${amount}`)) break;
+    }
+    used.add(`${ball}:${amount}`);
+    offers.push({ id: `pts:${ball}:${amount}:${i}`, kind: 'points', ball, amount, price: amount * SHOP_CFG.pointPrice });
+  }
+  if (withBall) {
+    const ball = locked[Math.floor(rnd() * locked.length)];
+    offers.push({ id: `ball:${ball}`, kind: 'ball', ball, amount: 0, price: SHOP_CFG.ballPrice });
+  }
+  return shuffle(offers);
+}
+
+// Новый день — новый набор. В тот же день состав не меняется.
+export function ensureShop(m: MetaState, today: string, rnd: () => number = Math.random): MetaState {
+  if (m.shop.day === today) return m;
+  return { ...m, shop: { day: today, offers: rollShop(m.owned, rnd), bought: [] } };
+}
+
+// Покупка предложения из сегодняшнего набора
+export function buyOffer(m: MetaState, id: string, today: string): { meta: MetaState; error?: string } {
+  const cur = ensureShop(m, today);
+  const offer = cur.shop.offers.find((o) => o.id === id);
+  if (!offer) return { meta: cur, error: 'Этого предложения сегодня нет' };
+  if (cur.shop.bought.includes(id)) return { meta: cur, error: 'Уже куплено сегодня' };
+  if (offer.kind === 'ball' && cur.owned.includes(offer.ball)) return { meta: cur, error: 'Этот шарик уже открыт' };
+  if (cur.coins < offer.price) return { meta: cur, error: `Не хватает монет — нужно ${offer.price}` };
+  const next: MetaState = {
+    ...cur,
+    coins: cur.coins - offer.price,
+    shop: { ...cur.shop, bought: [...cur.shop.bought, id] },
+  };
+  if (offer.kind === 'points') {
+    return { meta: { ...next, pts: { ...next.pts, [offer.ball]: next.pts[offer.ball] + offer.amount } } };
+  }
+  return { meta: { ...next, owned: [...next.owned, offer.ball] } };
 }
 
 // ---------- Шарики и колода ----------
