@@ -503,10 +503,10 @@ function buildStaticLayer(w: number, h: number, mode: 'solo' | 'coop'): HTMLCanv
     for (let i = 0; i < COLS * ROWS; i++) {
       const { x: px, y: py } = cellXY(i);
       roundedRect(x, px, py, CELL, CELL, 16);
-      x.fillStyle = 'rgba(255,255,255,0.07)';
+      x.fillStyle = 'rgba(255,255,255,0.03)';
       x.fill();
-      x.strokeStyle = 'rgba(148,163,184,0.32)';
-      x.lineWidth = 1.5;
+      x.strokeStyle = 'rgba(148,163,184,0.14)';
+      x.lineWidth = 1;
       x.stroke();
     }
   }
