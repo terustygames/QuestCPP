@@ -40,6 +40,7 @@ import { MainMenu } from './components/MainMenu';
 import { Shop } from './components/Shop';
 import { Inventory } from './components/Inventory';
 import { CoopLobby } from './components/CoopLobby';
+import { Tutorial, isTutorialDone } from './components/Tutorial';
 import { CoopSession } from './services/coopSession';
 import { checkRoom } from './services/rooms';
 import { clearRun, loadRun, restoreEngine, saveRun, serializeEngine, type SavedRun } from './game/runSave';
@@ -128,6 +129,8 @@ export default function App() {
   const [remoteLogin, setRemoteLogin] = useState('');
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // обучение при первом входе (один раз на браузер)
+  const [tutorialOpen, setTutorialOpen] = useState(() => !isTutorialDone());
   // сначала выясняем, вошёл ли игрок (нужно для возобновления кооперативного матча)
   const [authReady, setAuthReady] = useState(false);
   // сохранённый кооперативный матч ждёт входа в аккаунт
@@ -455,6 +458,7 @@ export default function App() {
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0b0e18] text-slate-100">
+      {tutorialOpen && <Tutorial onDone={() => setTutorialOpen(false)} />}
       {notice && (
         <button
           onClick={() => setNotice(null)}
