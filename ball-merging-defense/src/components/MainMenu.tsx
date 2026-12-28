@@ -28,6 +28,7 @@ function TileButton({
   sub,
   subTone = 'amber',
   badge,
+  accent,
   disabled,
   onClick,
   children,
@@ -36,6 +37,7 @@ function TileButton({
   sub?: string;
   subTone?: 'amber' | 'white';
   badge?: boolean;
+  accent?: boolean; // главная кнопка: янтарный ореол
   disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
@@ -47,7 +49,11 @@ function TileButton({
       aria-label={label}
       className="flex min-w-0 flex-1 flex-col items-center text-center transition enabled:active:scale-95 disabled:opacity-45"
     >
-      <span className="relative flex h-[64px] w-[64px] items-center justify-center rounded-2xl border border-white/15 bg-slate-900/70 shadow-lg shadow-black/40">
+      <span
+        className={`relative flex h-[64px] w-[64px] items-center justify-center rounded-2xl border bg-slate-900/70 shadow-lg shadow-black/40 ${
+          accent ? 'border-amber-300/60 shadow-amber-500/30' : 'border-white/15'
+        }`}
+      >
         {children}
         {badge && (
           <span className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full border-2 border-slate-950 bg-rose-500" />
@@ -107,6 +113,18 @@ export function MainMenu({
         />
       ))}
 
+      {/* янтарные световые пятна по краям (не в центре) */}
+      <div className="pointer-events-none absolute -left-24 top-[30%] h-64 w-64 rounded-full bg-amber-400/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-[22%] h-72 w-72 rounded-full bg-amber-500/15 blur-3xl" />
+      <div
+        className="pointer-events-none absolute left-[8%] top-[62%] h-3 w-3 rounded-full"
+        style={{ ...GOLD, opacity: 0.8 }}
+      />
+      <div
+        className="pointer-events-none absolute right-[10%] top-[24%] h-4 w-4 rounded-full"
+        style={{ ...GOLD, opacity: 0.7 }}
+      />
+
       {/* верхняя панель: значок рекорда слева, валюта справа */}
       <header
         className="relative z-10 flex shrink-0 items-center justify-between gap-2 px-3"
@@ -151,11 +169,19 @@ export function MainMenu({
         />
       )}
 
-      {/* центр свободен */}
-      <div className="relative z-10 flex min-h-0 flex-1" />
+      {/* заголовок игры */}
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-4 text-center">
+        <div className="font-display text-[34px] font-black tracking-[0.12em] text-amber-100 [text-shadow:0_0_28px_rgba(251,191,36,0.55),0_2px_4px_rgba(0,0,0,0.6)] sm:text-[44px]">
+          ОРБИТАЛЬ
+        </div>
+        <div className="mt-2 text-[11px] font-bold uppercase tracking-[0.35em] text-slate-400">шарики против волн</div>
+      </div>
 
-      {/* нижний ряд кнопок */}
-      <div className="relative z-10 shrink-0 px-3" style={{ paddingBottom: 'max(18px, env(safe-area-inset-bottom))' }}>
+      {/* нижний ряд кнопок (в колонке, на широком экране не растягивается) */}
+      <div
+        className="relative z-10 mx-auto w-full max-w-[560px] shrink-0 px-3"
+        style={{ paddingBottom: 'max(18px, env(safe-area-inset-bottom))' }}
+      >
         {!ready && (
           <div className="mb-3 flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-center text-[12px] font-bold text-amber-200">
             <Sparkles size={14} className="shrink-0" />
@@ -174,7 +200,7 @@ export function MainMenu({
           >
             <Backpack size={32} className="text-sky-300" />
           </TileButton>
-          <TileButton label="Играть" disabled={!ready} onClick={onPlay}>
+          <TileButton label="Играть" accent disabled={!ready} onClick={onPlay}>
             <Swords size={34} className="text-amber-300" />
           </TileButton>
           {/* гость: нажатие сразу открывает вход в аккаунт (без входа вдвоём не играют) */}

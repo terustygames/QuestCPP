@@ -57,6 +57,8 @@ export function Shop({
       <TopBar title="Магазин" onBack={onBack} right={<CurrencyChips meta={meta} />} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-8">
+        {/* на широком экране содержимое в колонке: кнопки и карточки не растягиваются на весь монитор */}
+        <div className="mx-auto w-full max-w-[640px]">
         <Section title="Ежедневный сундук">
           <div className="rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 to-transparent p-4">
             <div className="flex items-center gap-3">
@@ -95,7 +97,7 @@ export function Shop({
             {` ${chest.legendaryPointsMin}–${chest.legendaryPointsMax} ОП`} одному шарику.
           </p>
         </Section>
-
+        </div>
       </div>
       <Toast msg={toast} />
     </Screen>
