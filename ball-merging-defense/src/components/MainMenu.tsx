@@ -8,6 +8,64 @@ import { AccountDrawer, type AccountView } from './AccountDrawer';
 import { MenuBackground } from './MenuBackground';
 import { META_CFG, chestReady, deckReady, todayKey, type MetaState } from '../game/meta';
 import { CurrencyChips } from './common';
+import { orbSpriteUrl } from './GameStage';
+import type { OrbType } from '../game/config';
+
+// Места шариков колоды в центре: разбросаны по полю, без ряда.
+// x и y в процентах области, rot — наклон в градусах, d — задержка покачивания.
+const SCATTER = [
+  { x: 24, y: 22, rot: -10, size: 64, d: 0 },
+  { x: 70, y: 16, rot: 8, size: 58, d: 0.6 },
+  { x: 50, y: 46, rot: -4, size: 76, d: 1.2 },
+  { x: 18, y: 68, rot: 12, size: 60, d: 0.3 },
+  { x: 78, y: 62, rot: -8, size: 66, d: 0.9 },
+  { x: 46, y: 84, rot: 5, size: 56, d: 1.5 },
+];
+
+// Колода в центре меню. Пока колода не собрана, видны пустые места.
+function DeckScatter({ deck, size }: { deck: OrbType[]; size: number }) {
+  return (
+    <div className="relative mx-auto h-full w-full max-w-[420px]">
+      <style>{`@keyframes menuBob{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-7px) rotate(var(--r))}}`}</style>
+      {/* мягкое сияние под колодой */}
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[70%] w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/10 blur-3xl" />
+      {SCATTER.slice(0, size).map((pos, i) => {
+        const t = deck[i];
+        return (
+          <div
+            key={i}
+            className="absolute"
+            style={{
+              left: `${pos.x}%`,
+              top: `${pos.y}%`,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            {t ? (
+              <img
+                src={orbSpriteUrl(t)}
+                alt=""
+                draggable={false}
+                className="drop-shadow-[0_8px_18px_rgba(251,191,36,0.35)]"
+                style={{
+                  width: pos.size,
+                  height: pos.size,
+                  ['--r' as string]: `${pos.rot}deg`,
+                  animation: `menuBob 4.2s ease-in-out ${pos.d}s infinite`,
+                }}
+              />
+            ) : (
+              <span
+                className="block rounded-full border border-dashed border-white/20"
+                style={{ width: pos.size * 0.8, height: pos.size * 0.8 }}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 // Глянцевый шар для значка рекорда
 const GOLD: CSSProperties = {
@@ -157,12 +215,25 @@ export function MainMenu({
         />
       )}
 
-      {/* заголовок игры */}
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-4 text-center">
-        <div className="font-display text-[34px] font-black tracking-[0.12em] text-amber-100 [text-shadow:0_0_28px_rgba(251,191,36,0.55),0_2px_4px_rgba(0,0,0,0.6)] sm:text-[44px]">
+      {/* заголовок игры — сверху */}
+      <div className="relative z-10 shrink-0 px-4 pt-3 text-center">
+        <div className="font-display text-[30px] font-black tracking-[0.12em] text-amber-100 [text-shadow:0_0_28px_rgba(251,191,36,0.55),0_2px_4px_rgba(0,0,0,0.6)] sm:text-[40px]">
           AngryBalls
         </div>
-        <div className="mt-2 text-[11px] font-bold uppercase tracking-[0.35em] text-slate-400">защита от волн врагов</div>
+        <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.35em] text-slate-400">защита от волн врагов</div>
+      </div>
+
+      {/* центр: колода разбросанными шариками */}
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center px-4 pb-2 pt-3">
+        <div className="mb-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.25em] text-slate-400">
+          <span>Колода</span>
+          <span className={deckReady(meta) ? 'text-amber-300' : 'text-slate-500'}>
+            {meta.deck.length}/{META_CFG.deckSize}
+          </span>
+        </div>
+        <div className="relative min-h-0 w-full flex-1">
+          <DeckScatter deck={meta.deck} size={META_CFG.deckSize} />
+        </div>
       </div>
 
       {/* нижний ряд кнопок (в колонке, на широком экране не растягивается) */}
