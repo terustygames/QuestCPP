@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { MousePointerClick, Flame, Asterisk, Layers, ShieldAlert, Play, RotateCcw, Skull, DoorOpen, Flag, X, Hand, TrendingUp, Trophy, Backpack, Coins, Sparkles, Home, Ticket } from 'lucide-react';
 import type { Engine } from '../game/engine';
-import { TYPE_INFO } from '../game/config';
 import type { RunSettlement } from '../game/meta';
 
 // Правила для справки в игре (кнопка «?»). Заставка с описаниями убрана:
@@ -159,9 +158,6 @@ export function GameOverOverlay({
       <div className="font-display mt-3 text-center text-2xl font-black text-slate-100">
         {surrender ? 'Забег завершён' : 'Оборона пала'}
       </div>
-      <p className="mt-1 text-center text-[13px] text-slate-400">
-        Награда считается по пройденным волнам: та, на которой ты пал, не засчитывается.
-      </p>
       <div className="mx-auto mt-4 grid max-w-xs grid-cols-2 gap-2">
         {stats.map((s) => (
           <div
@@ -186,7 +182,7 @@ export function GameOverOverlay({
               <Coins size={15} className="text-amber-300" />
               +{settlement?.coins ?? 0}
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-wide text-amber-200/60">в рулетку</span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-amber-200/60">монеты</span>
           </div>
           <div className="flex flex-col items-center gap-0.5 text-[15px] font-extrabold tabular-nums text-sky-200">
             <span className="flex items-center gap-1">
@@ -203,14 +199,6 @@ export function GameOverOverlay({
             <span className="text-[10px] font-bold uppercase tracking-wide text-fuchsia-200/60">ОП</span>
           </div>
         </div>
-        {settlement && settlement.points > 0 && (
-          <div className="mt-2 text-center text-[11px] leading-snug text-slate-400">
-            ОП поровну по колоде: {Object.entries(settlement.perBall)
-              .filter(([, v]) => (v ?? 0) > 0)
-              .map(([t, v]) => `${TYPE_INFO[t as keyof typeof TYPE_INFO].name} +${v}`)
-              .join(', ')}
-          </div>
-        )}
       </div>
       <div className="mt-5 flex flex-col items-stretch gap-2 sm:flex-row sm:justify-center">
         <button
