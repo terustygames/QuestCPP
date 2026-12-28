@@ -192,6 +192,25 @@ export function MainMenu({
         className="relative z-10 flex shrink-0 items-center justify-between gap-2 px-3"
         style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}
       >
+        {meta.spin ? (
+          <button
+            onClick={() => setRouletteOpen(true)}
+            aria-label="Рулетка"
+            title="Рулетка: монеты забега"
+            className="flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-slate-950/70 px-2.5 py-1.5 shadow-lg shadow-black/40 transition active:scale-95"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-400/20 text-amber-300">
+              <Dices size={18} />
+            </span>
+            <span className="text-[13px] font-extrabold text-amber-100">Рулетка</span>
+            <span className="flex items-center gap-1 text-[13px] font-extrabold tabular-nums text-amber-200">
+              <Coins size={14} className="text-amber-300" />
+              {meta.spin.coins}
+            </span>
+          </button>
+        ) : (
+          <span />
+        )}
         <div className="ml-auto flex items-center gap-1.5">
           <CurrencyChips meta={meta} />
           <button
@@ -269,25 +288,6 @@ export function MainMenu({
         className="relative z-10 mx-auto w-full max-w-[560px] shrink-0 px-3"
         style={{ paddingBottom: 'max(18px, env(safe-area-inset-bottom))' }}
       >
-        {meta.spin && (
-          <button
-            onClick={() => setRouletteOpen(true)}
-            className="mb-3 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-500/25 to-amber-400/10 px-4 text-left shadow-lg shadow-amber-500/10 transition active:scale-[0.99]"
-          >
-            <span className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300">
-                <Dices size={18} />
-              </span>
-              <span>
-                <span className="block text-[14px] font-extrabold text-amber-100">Рулетка</span>
-              </span>
-            </span>
-            <span className="flex items-center gap-1 text-[15px] font-extrabold tabular-nums text-amber-200">
-              <Coins size={15} className="text-amber-300" />
-              {meta.spin.coins}
-            </span>
-          </button>
-        )}
         {!ready && (
           <div className="mb-3 flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-center text-[12px] font-bold text-amber-200">
             <Sparkles size={14} className="shrink-0" />
