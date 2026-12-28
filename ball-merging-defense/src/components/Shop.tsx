@@ -2,7 +2,7 @@
 // Каждый день 6 предложений: пачки очков прокачки для открытых шариков и иногда один закрытый шарик.
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Check, Clock, Coins, Gift, Sparkles, Ticket } from 'lucide-react';
+import { Check, Clock, Coins, Gift, Ticket } from 'lucide-react';
 import { TYPE_INFO } from '../game/config';
 import { sfx } from '../game/audio';
 import {
@@ -18,6 +18,7 @@ import {
   type ShopOffer,
 } from '../game/meta';
 import { orbSpriteUrl } from './GameStage';
+import { ChestIcon, ChestOpen, type ChestVariant } from './ChestOpen';
 import { CurrencyChips, Screen, Toast, TopBar, useToast } from './common';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -29,8 +30,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// Результат сундука для показа: бросок и открыл ли он шарик
-type ChestResult = { roll: ChestRoll; opened: boolean };
+// Открытие сундука: анимация и результат
+type ChestResult = { variant: ChestVariant; roll: ChestRoll; opened: boolean };
 
 // Сколько до следующей полуночи (по времени игрока)
 function untilMidnight(now: Date = new Date()): string {
@@ -53,7 +54,7 @@ export function Shop({
   onBack: () => void;
 }) {
   const [toast, showToast] = useToast();
-  const [lastChest, setLastChest] = useState<ChestResult | null>(null);
+  const [chestAnim, setChestAnim] = useState<ChestResult | null>(null);
   const [, setClock] = useState(0);
   const canChest = chestReady(meta, today);
   const left = lockedBallsLeft(meta);
@@ -72,7 +73,7 @@ export function Shop({
   const doChest = () => {
     const r = openChest(meta, today);
     onUpdate(() => r.meta);
-    setLastChest({ roll: r.roll, opened: r.opened });
+    setChestAnim({ variant: 'gold', roll: r.roll, opened: r.opened });
     sfx.clear();
   };
 
@@ -83,7 +84,7 @@ export function Shop({
       return;
     }
     onUpdate(() => r.meta);
-    setLastChest({ roll: r.roll, opened: r.opened });
+    setChestAnim({ variant: 'ticket', roll: r.roll, opened: r.opened });
     sfx.clear();
   };
 
@@ -130,9 +131,7 @@ export function Shop({
           <Section title="Ежедневный сундук">
             <div className="rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 to-transparent p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-300/30 bg-amber-500/15 text-amber-300">
-                  <Gift size={28} />
-                </div>
+                <ChestIcon variant="gold" size={64} />
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-extrabold text-slate-100">Сундук дня</div>
                   <div className="mt-1 text-[12px] font-bold text-amber-200/80">
@@ -154,16 +153,13 @@ export function Shop({
                   Сегодня уже открыт. Следующий сундук завтра
                 </div>
               )}
-              {lastChest && <ChestReport result={lastChest} />}
             </div>
           </Section>
 
           <Section title="Сундук за билеты">
             <div className="flex items-center gap-3 rounded-2xl border border-sky-400/25 bg-sky-500/[0.06] p-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-sky-300/30 bg-sky-500/15 text-sky-300">
-                <Ticket size={24} />
-              </div>
-              <div className="min-w-0 flex-1 text-[15px] font-extrabold text-slate-100">Сундук</div>
+              <ChestIcon variant="ticket" size={56} />
+              <div className="min-w-0 flex-1 text-[15px] font-extrabold text-slate-100">Билетный сундук</div>
               <button
                 onClick={doTicketChest}
                 disabled={meta.tickets < META_CFG.ticketChest.price}
@@ -176,6 +172,14 @@ export function Shop({
           </Section>
         </div>
       </div>
+      {chestAnim && (
+        <ChestOpen
+          variant={chestAnim.variant}
+          roll={chestAnim.roll}
+          opened={chestAnim.opened}
+          onClose={() => setChestAnim(null)}
+        />
+      )}
       <Toast msg={toast} />
     </Screen>
   );
@@ -231,36 +235,6 @@ function OfferCard({
           </>
         )}
       </button>
-    </div>
-  );
-}
-
-// Итог открытия сундука: монеты, ОП, выпал ли закрытый шарик
-function ChestReport({ result }: { result: ChestResult }) {
-  const { roll } = result;
-  return (
-    <div className="mt-3 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2">
-      <div className="flex items-center justify-center gap-4 text-[15px] font-extrabold tabular-nums">
-        <span className="flex items-center gap-1.5 text-amber-200">
-          <Coins size={16} className="text-amber-300" />+{roll.coins}
-        </span>
-        <span className="flex items-center gap-1.5 text-fuchsia-200">
-          <Sparkles size={16} className="text-fuchsia-300" />+{roll.points} ОП
-        </span>
-      </div>
-      <div className="mt-2 flex items-center justify-center gap-2 text-[13px] font-bold text-emerald-300">
-        {roll.ball ? (
-          <>
-            <img src={orbSpriteUrl(roll.ball)} alt="" draggable={false} className="h-8 w-8" />
-            {TYPE_INFO[roll.ball].name} — открыт!
-          </>
-        ) : (
-          <span className="text-slate-400">Шарик не выпал</span>
-        )}
-      </div>
-      {roll.legendary && (
-        <div className="mt-1 text-center text-[12px] font-bold text-amber-300">Легендарный сундук!</div>
-      )}
     </div>
   );
 }

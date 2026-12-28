@@ -460,11 +460,34 @@ function buildStaticLayer(w: number, h: number, mode: 'solo' | 'coop'): HTMLCanv
   const views = mode === 'coop' ? [VIEW_OWN, VIEW_REMOTE] : [VIEW_SOLO];
   const apply = (v: View) => x.setTransform(k * v.a, k * v.b, k * v.c, k * v.d, k * v.e, k * v.f);
 
-  // плоский фон каждого поля
-  x.fillStyle = '#161b2c';
+  // фон сцены: тёмный градиент и редкие золотые звёздочки (статичный декор)
+  x.setTransform(k, 0, 0, k, 0, 0);
+  const bgGrad = x.createRadialGradient(STAGE_W / 2, STAGE_H * 0.4, 40, STAGE_W / 2, STAGE_H * 0.4, STAGE_H * 0.85);
+  bgGrad.addColorStop(0, '#1f1b4a');
+  bgGrad.addColorStop(1, '#070a13');
+  x.fillStyle = bgGrad;
+  x.fillRect(0, 0, STAGE_W, STAGE_H);
+  for (let i = 0; i < 60; i++) {
+    x.fillStyle = `rgba(251,191,36,${(0.08 + (i % 4) * 0.05).toFixed(2)})`;
+    x.beginPath();
+    x.arc((i * 197.3) % STAGE_W, (i * 131.7) % STAGE_H, 0.6 + (i % 3) * 0.5, 0, Math.PI * 2);
+    x.fill();
+  }
+
+  // стол каждого поля: полупрозрачная поверхность и слоты-клетки (видны и под шариками, в зазорах)
   for (const v of views) {
     apply(v);
+    x.fillStyle = 'rgba(30,38,60,0.92)';
     x.fillRect(0, 0, STAGE_W, STAGE_H);
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const { x: px, y: py } = cellXY(i);
+      roundedRect(x, px, py, CELL, CELL, 16);
+      x.fillStyle = 'rgba(255,255,255,0.07)';
+      x.fill();
+      x.strokeStyle = 'rgba(148,163,184,0.32)';
+      x.lineWidth = 1.5;
+      x.stroke();
+    }
   }
 
   // трасса: сначала внешняя тёмная кромка у всех полей, потом светлая линия
