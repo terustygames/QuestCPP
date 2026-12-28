@@ -391,6 +391,7 @@ export function Controls({
       {g.status === 'prep' && !coop && (
         <button
           onClick={onCallWave}
+          data-wave-now
           className="flex min-h-[54px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-amber-400/50 bg-amber-500/15 px-1.5 text-[13px] font-bold text-amber-300 transition-all active:scale-[0.96] sm:text-[15px]"
         >
           <Zap size={18} />

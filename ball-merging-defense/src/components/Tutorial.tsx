@@ -71,7 +71,7 @@ const STEPS: Step[] = [
   },
 ];
 
-export function Tutorial({ onDone }: { onDone: () => void }) {
+export function Tutorial({ onDone, onPlay }: { onDone: () => void; onPlay?: () => void }) {
   const [i, setI] = useState(0);
   const step = STEPS[i];
   const last = i === STEPS.length - 1;
@@ -79,6 +79,11 @@ export function Tutorial({ onDone }: { onDone: () => void }) {
   const finish = () => {
     markTutorialDone();
     onDone();
+  };
+  // «Начать игру»: закрыть обучение и сразу запустить первый матч с подсказками
+  const startMatch = () => {
+    finish();
+    onPlay?.();
   };
 
   return (
@@ -126,7 +131,7 @@ export function Tutorial({ onDone }: { onDone: () => void }) {
           </button>
           {last ? (
             <button
-              onClick={finish}
+              onClick={startMatch}
               className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-[15px] font-extrabold text-slate-950 transition active:scale-95"
             >
               Начать игру

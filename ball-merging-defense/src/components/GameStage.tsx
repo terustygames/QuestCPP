@@ -1727,6 +1727,7 @@ export function GameStage({
     <div ref={wrap} className="flex h-full w-full items-center justify-center overflow-hidden">
       <canvas
         ref={canvas}
+        data-board
         className="block select-none"
         style={{ touchAction: 'none', cursor: 'pointer' }}
         onPointerDown={onPointerDown}

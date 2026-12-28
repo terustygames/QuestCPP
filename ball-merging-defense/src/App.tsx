@@ -41,6 +41,7 @@ import { Shop } from './components/Shop';
 import { Inventory } from './components/Inventory';
 import { CoopLobby } from './components/CoopLobby';
 import { Tutorial, isTutorialDone } from './components/Tutorial';
+import { CoachMarks } from './components/CoachMarks';
 import { CoopSession } from './services/coopSession';
 import { checkRoom } from './services/rooms';
 import { clearRun, loadRun, restoreEngine, saveRun, serializeEngine, type SavedRun } from './game/runSave';
@@ -131,12 +132,17 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   // обучение при первом входе (один раз на браузер)
   const [tutorialOpen, setTutorialOpen] = useState(() => !isTutorialDone());
+  // подсказки первого матча (стрелки на поле и кнопках)
+  const [coachOn, setCoachOn] = useState(false);
   // сначала выясняем, вошёл ли игрок (нужно для возобновления кооперативного матча)
   const [authReady, setAuthReady] = useState(false);
   // сохранённый кооперативный матч ждёт входа в аккаунт
   const pendingCoop = useRef<SavedRun | null>(boot.saved?.kind === 'coop' ? boot.saved : null);
 
   const [screen, setScreen] = useState<Screen>(boot.saved?.kind === 'solo' ? 'game' : 'menu');
+  useEffect(() => {
+    if (screen !== 'game') setCoachOn(false);
+  }, [screen]);
   // Гость играет сразу, без входа: мета хранится на устройстве (orbital.meta.v1).
   // Аккаунт необязательный: вход или регистрация — во вкладке «Аккаунт» меню.
   // Аккаунт: мета только в облаке (Firestore), локальной копии нет.
@@ -458,7 +464,17 @@ export default function App() {
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0b0e18] text-slate-100">
-      {tutorialOpen && <Tutorial onDone={() => setTutorialOpen(false)} />}
+      {tutorialOpen && (
+        <Tutorial
+          onDone={() => setTutorialOpen(false)}
+          onPlay={() => {
+            if (deckReady(meta)) {
+              startNewRun();
+              setCoachOn(true);
+            }
+          }}
+        />
+      )}
       {notice && (
         <button
           onClick={() => setNotice(null)}
@@ -640,7 +656,8 @@ export default function App() {
               />
             )}
 
-          {helpOpen && <HelpOverlay onClose={() => setHelpOpen(false)} />}
+          {coachOn && screen === 'game' && <CoachMarks onDone={() => setCoachOn(false)} />}
+      {helpOpen && <HelpOverlay onClose={() => setHelpOpen(false)} />}
 
           {/* подтверждение выхода из матча: по центру экрана */}
           {leaveAsk && coopOn && (
