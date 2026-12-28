@@ -151,18 +151,14 @@ export function ChestOpen({
               <Sparkles size={18} className="text-fuchsia-300" />+{roll.points} ОП
             </span>
           </div>
-          <div className="mt-4 flex min-h-[72px] flex-col items-center justify-center rounded-2xl bg-white/[0.04] p-3">
-            {roll.ball && opened ? (
-              <>
-                <img src={orbSpriteUrl(roll.ball)} alt="" draggable={false} className="h-14 w-14 drop-shadow-[0_0_12px_rgba(251,191,36,0.5)]" />
-                <div className="mt-1 text-[14px] font-extrabold text-emerald-300">
-                  Открыт шарик «{TYPE_INFO[roll.ball].name}»
-                </div>
-              </>
-            ) : (
-              <div className="text-[14px] font-bold text-slate-400">Шарик не выпал</div>
-            )}
-          </div>
+          {roll.ball && opened && (
+            <div className="mt-4 flex min-h-[72px] flex-col items-center justify-center rounded-2xl bg-white/[0.04] p-3">
+              <img src={orbSpriteUrl(roll.ball)} alt="" draggable={false} className="h-14 w-14 drop-shadow-[0_0_12px_rgba(251,191,36,0.5)]" />
+              <div className="mt-1 text-[14px] font-extrabold text-emerald-300">
+                Открыт шарик «{TYPE_INFO[roll.ball].name}»
+              </div>
+            </div>
+          )}
           <button
             onClick={onClose}
             className="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-[15px] font-extrabold text-slate-950 transition active:scale-[0.98]"

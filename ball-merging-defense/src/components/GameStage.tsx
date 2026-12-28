@@ -523,8 +523,8 @@ function buildStaticLayer(w: number, h: number, mode: 'solo' | 'coop'): HTMLCanv
       x.stroke();
     }
   };
-  track(32, '#10141f');
-  track(26, '#232a40');
+  track(24, '#10141f');
+  track(18, '#232a40');
   x.setTransform(1, 0, 0, 1, 0, 0);
   return layerCanvas;
 }
