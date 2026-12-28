@@ -14,6 +14,9 @@ import {
   STAGE_W,
   STAGE_H,
   CELL,
+  GAP,
+  GRID_X,
+  GRID_Y,
   COLS,
   ROWS,
   TRACK_PTS,
@@ -462,11 +465,19 @@ function buildStaticLayer(w: number, h: number, mode: 'solo' | 'coop'): HTMLCanv
 
   // фон сцены: тёмный градиент и редкие золотые звёздочки (статичный декор)
   x.setTransform(k, 0, 0, k, 0, 0);
-  const bgGrad = x.createRadialGradient(STAGE_W / 2, STAGE_H * 0.4, 40, STAGE_W / 2, STAGE_H * 0.4, STAGE_H * 0.85);
-  bgGrad.addColorStop(0, '#1f1b4a');
-  bgGrad.addColorStop(1, '#070a13');
-  x.fillStyle = bgGrad;
+  // сплошной цвет страницы, поверх мягкое свечение-эллипс, которое гаснет до краёв:
+  // прямоугольного «окна» холста не видно
+  x.fillStyle = '#0b0e18';
   x.fillRect(0, 0, STAGE_W, STAGE_H);
+  x.save();
+  x.translate(STAGE_W / 2, STAGE_H * 0.4);
+  x.scale(1, 0.6);
+  const bgGrad = x.createRadialGradient(0, 0, 30, 0, 0, 330);
+  bgGrad.addColorStop(0, '#1a1a40');
+  bgGrad.addColorStop(1, '#0b0e18');
+  x.fillStyle = bgGrad;
+  x.fillRect(-STAGE_W, -STAGE_H * 2, STAGE_W * 2, STAGE_H * 4);
+  x.restore();
   for (let i = 0; i < 60; i++) {
     x.fillStyle = `rgba(251,191,36,${(0.08 + (i % 4) * 0.05).toFixed(2)})`;
     x.beginPath();
@@ -474,11 +485,21 @@ function buildStaticLayer(w: number, h: number, mode: 'solo' | 'coop'): HTMLCanv
     x.fill();
   }
 
-  // стол каждого поля: полупрозрачная поверхность и слоты-клетки (видны и под шариками, в зазорах)
+  // стол каждого поля: скруглённая панель вокруг сетки, на ней слоты-клетки (видны и под шариками, в зазорах)
+  const TABLE_PAD = 8;
+  const gridW = COLS * CELL + (COLS - 1) * GAP;
+  const gridH = ROWS * CELL + (ROWS - 1) * GAP;
   for (const v of views) {
     apply(v);
-    x.fillStyle = 'rgba(30,38,60,0.92)';
-    x.fillRect(0, 0, STAGE_W, STAGE_H);
+    const tg = x.createLinearGradient(0, GRID_Y - TABLE_PAD, 0, GRID_Y + gridH + TABLE_PAD);
+    tg.addColorStop(0, '#1d2640');
+    tg.addColorStop(1, '#141b2e');
+    roundedRect(x, GRID_X - TABLE_PAD, GRID_Y - TABLE_PAD, gridW + TABLE_PAD * 2, gridH + TABLE_PAD * 2, 22);
+    x.fillStyle = tg;
+    x.fill();
+    x.strokeStyle = 'rgba(148,163,184,0.22)';
+    x.lineWidth = 1.5;
+    x.stroke();
     for (let i = 0; i < COLS * ROWS; i++) {
       const { x: px, y: py } = cellXY(i);
       roundedRect(x, px, py, CELL, CELL, 16);
