@@ -503,9 +503,9 @@ function buildStaticLayer(w: number, h: number, mode: 'solo' | 'coop'): HTMLCanv
     for (let i = 0; i < COLS * ROWS; i++) {
       const { x: px, y: py } = cellXY(i);
       roundedRect(x, px, py, CELL, CELL, 16);
-      x.fillStyle = 'rgba(255,255,255,0.03)';
+      x.fillStyle = 'rgba(255,255,255,0.012)';
       x.fill();
-      x.strokeStyle = 'rgba(148,163,184,0.14)';
+      x.strokeStyle = 'rgba(148,163,184,0.06)';
       x.lineWidth = 1;
       x.stroke();
     }
@@ -1464,7 +1464,15 @@ function drawScene(
   for (let i = 0; i < g.grid.length; i++) {
     const o = g.grid[i];
     if (!o) continue;
-    const c = cellC(i);
+    // падение после лопания: шарик съезжает из старой клетки (ускорение к концу)
+    const base = cellC(i);
+    let fallDy = 0;
+    const fallAge = g.now - (o.fallT0 ?? -1);
+    if (o.fallRows && fallAge >= 0 && fallAge < 0.3) {
+      const p = fallAge / 0.3;
+      fallDy = -o.fallRows * (CELL + GAP) * (1 - p * p);
+    }
+    const c = { x: base.x, y: base.y + fallDy };
     // анимация появления: шарик вырастает из нуля
     const sinceBorn = g.now - o.bornAt;
     let scale = 1;

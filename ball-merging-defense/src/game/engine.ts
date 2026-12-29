@@ -78,6 +78,8 @@ export interface OrbState {
   cdLen: number; // полная длина текущей перезарядки (для кольца на поле)
   bornAt: number; // для анимации появления
   pulse: number; // для анимации "толчка" при слиянии
+  fallRows?: number; // на сколько рядов шарик упал после лопания (анимация падения)
+  fallT0?: number; // когда начал падать
 }
 
 export interface EnemyState {
@@ -272,6 +274,7 @@ export class Engine {
   // --- очередь "лопания" шариков (чтобы взрывы шли красиво, с задержкой) ---
   popQueue: { at: number; cell: number; count: number; amp?: boolean }[] = [];
   popQueued = new Set<number>();
+  settleDirty = false; // после удаления шарика колонки нужно уплотнить
   chainCount = 0;
   // Авто-линия: id шариков последней проведённой линии. Линия стреляет сама,
   // когда её шарики перезарядились; новая линия заменяет старую.
@@ -838,6 +841,37 @@ export class Engine {
     return Math.max(CONFIG.spawnIntervalMin, base - this.wave * 0.03);
   }
 
+  // Гравитация: в каждой колонке шарики опускаются к низу и занимают пустоты.
+  // Пустые клетки остаются сверху, туда можно поставить шарик тапом.
+  settleColumns() {
+    const old = this.grid.slice();
+    for (let i = 0; i < this.grid.length; i++) this.grid[i] = null;
+    const moved = new Map<number, number>();
+    for (let c = 0; c < COLS; c++) {
+      let write = ROWS - 1;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        const i = r * COLS + c;
+        const o = old[i];
+        if (!o) continue;
+        const j = write * COLS + c;
+        this.grid[j] = o;
+        if (j !== i) {
+          moved.set(i, j);
+          o.fallRows = write - r;
+          o.fallT0 = this.now;
+        }
+        write--;
+      }
+    }
+    if (moved.size === 0) return;
+    // индексы клеток, которые хранятся в других местах, переносим вслед за шариками
+    const remap = (k: number) => moved.get(k) ?? k;
+    if (this.sel !== null) this.sel = remap(this.sel);
+    this.popQueue = this.popQueue.map((q) => ({ ...q, cell: remap(q.cell) }));
+    this.popQueued = new Set(Array.from(this.popQueued, remap));
+    if (this.autoLine) this.autoLine = this.autoLine.map(remap);
+  }
+
   // kind: 0 = обычный враг, 1..4 = босс (BOSS_DEFS), CHARGER_KIND = заряжающийся моб
   spawnEnemy(kind: number) {
     const w = this.wave;
@@ -1008,6 +1042,7 @@ export class Engine {
     B.level += A.level;
     B.pulse = this.now;
     this.grid[a] = null;
+    this.settleDirty = true;
     this.popQueued.delete(a);
     this.sel = null;
     // шарик A перетекает в B (анимация в шейдере); вспышка и числа — когда дошли (см. step)
@@ -1570,6 +1605,7 @@ export class Engine {
     const o = this.grid[cell];
     if (!o) return;
     this.grid[cell] = null;
+    this.settleDirty = true;
     this.popQueued.delete(cell);
     if (this.sel === cell) this.sel = null;
     const c = cellC(cell);
@@ -2092,6 +2128,7 @@ export class Engine {
             }
           }
           this.grid[q.cell] = null;
+          this.settleDirty = true;
           const c = cellC(q.cell);
           this.pop(c.x, c.y);
           this.ring(c.x, c.y, TYPE_INFO[o.type].color, 54);
@@ -2106,6 +2143,12 @@ export class Engine {
     // --- авто-линия: стреляет сама, когда шарики перезарядились ---
     this.runAutoLine();
     this.runTriggers();
+
+    // --- падение: после лопания шарики сверху опускаются в освободившиеся клетки ---
+    if (this.settleDirty) {
+      this.settleDirty = false;
+      this.settleColumns();
+    }
 
     // --- награда за цепную реакцию ---
     if (this.chainCount > 0 && !this.needles.length && !this.popQueue.length) {
