@@ -1276,7 +1276,7 @@ export class Engine {
     this.nextAbilityMerge = this.now;
     this.mode = 'accumulate';
     this.sel = null;
-    this.textP(STAGE_W / 2, GRID_Y - 14, 'Накопление', '#fde68a');
+    this.textP(STAGE_W / 2, GRID_Y - 14, 'Авто-накопление 10 с', '#fde68a');
     sfx.modeOn();
   }
 

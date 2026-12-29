@@ -353,6 +353,45 @@ export function Controls({
   const abilityOn = g.abilityUntil !== null;
   const secLeft = abilityOn ? Math.max(0, Math.ceil((g.abilityUntil as number) - g.now)) : 0;
   return (
+    <>
+    {(g.abilityCharges > 0 || abilityOn || g.giftCharges > 0) && (
+      <div className="flex flex-col items-center gap-1.5 px-3 pt-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {(g.abilityCharges > 0 || abilityOn) && (
+            <button
+              onClick={onUseAbility}
+              disabled={abilityOn}
+              aria-label="Авто-накопление"
+              title="Авто-накопление: 10 секунд шарики сливаются сами"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-amber-400/60 bg-amber-500/20 px-3 text-[13px] font-bold text-amber-200 transition-all active:scale-[0.96] disabled:opacity-90"
+            >
+              <Layers size={16} />
+              <span className="whitespace-nowrap">
+                {abilityOn ? `Авто-накопление: ${secLeft} с` : `Авто-накопление ×${g.abilityCharges}`}
+              </span>
+            </button>
+          )}
+          {g.giftCharges > 0 && (
+            <button
+              onClick={onOpenGift}
+              aria-label="Открыть подарок"
+              title="Открыть подарок: эссенция, жизнь или способность"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-pink-400/60 bg-pink-500/20 px-3 text-[13px] font-bold text-pink-200 transition-all active:scale-[0.96]"
+            >
+              <Gift size={16} />
+              <span className="whitespace-nowrap">Подарок ×{g.giftCharges}</span>
+            </button>
+          )}
+        </div>
+        {(g.abilityCharges > 0 || abilityOn) && (
+          <p className="text-center text-[12px] leading-snug text-amber-200/80">
+            {abilityOn
+              ? 'Шарики сливаются сами, в конце выпустят залп'
+              : 'Нажмите: 10 секунд шарики сливаются сами и копят урон, в конце выпускают залп'}
+          </p>
+        )}
+      </div>
+    )}
     <div
       className="flex items-stretch gap-2 px-3"
       style={{
@@ -374,29 +413,6 @@ export function Controls({
         {accum ? <Layers size={18} /> : <Combine size={18} />}
         <span className="whitespace-nowrap">{accum ? 'Накопление' : 'Совмещение'}</span>
       </button>
-
-      {(g.abilityCharges > 0 || abilityOn) && (
-        <button
-          onClick={onUseAbility}
-          disabled={abilityOn}
-          aria-label="Способность накопление"
-          className="flex min-h-[54px] flex-none items-center justify-center gap-1 rounded-2xl border border-amber-400/60 bg-amber-500/20 px-3 text-[13px] font-bold text-amber-200 transition-all active:scale-[0.96] disabled:opacity-90"
-        >
-          <Zap size={16} />
-          <span className="whitespace-nowrap">{abilityOn ? `${secLeft} с` : `×${g.abilityCharges}`}</span>
-        </button>
-      )}
-
-      {g.giftCharges > 0 && (
-        <button
-          onClick={onOpenGift}
-          aria-label="Открыть подарок"
-          className="flex min-h-[54px] flex-none items-center justify-center gap-1 rounded-2xl border border-pink-400/60 bg-pink-500/20 px-3 text-[13px] font-bold text-pink-200 transition-all active:scale-[0.96]"
-        >
-          <Gift size={16} />
-          <span className="whitespace-nowrap">×{g.giftCharges}</span>
-        </button>
-      )}
 
       {g.autoLine && g.mode === 'combine' && (
         <button
@@ -432,5 +448,6 @@ export function Controls({
         </button>
       )}
     </div>
+    </>
   );
 }
