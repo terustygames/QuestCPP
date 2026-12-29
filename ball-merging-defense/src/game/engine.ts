@@ -1045,8 +1045,9 @@ export class Engine {
       sfx.select();
       return;
     }
+    // совмещение: соседи стреляют; накопление: слияние только проведением пальца (см. GameStage)
     if (this.mode === 'combine') this.firePair(this.sel, i);
-    else this.mergePair(this.sel, i);
+    else this.sel = null;
   }
 
   // Режим накопления: сливаем два ОДИНАКОВЫХ шарика в один.
@@ -1280,12 +1281,11 @@ export class Engine {
     sfx.modeOn();
   }
 
-  // Конец способности: режим снова совмещение, все накопленные шарики выпускают снаряды разом
+  // Конец способности: шарики НЕ лопаются, режим остаётся накоплением —
+  // можно дальше проводить пальцем. Выпустить накопленное можно, вернув совмещение.
   endAbility() {
     this.abilityUntil = null;
-    this.mode = 'combine';
     this.sel = null;
-    this.detonateCharged(0);
   }
 
   // Открыть подарок: эссенция, жизнь или способность
@@ -2001,7 +2001,7 @@ export class Engine {
     if (this.pendingFx.length) {
       const due = this.pendingFx.filter((f) => f.at <= this.now);
       this.pendingFx = this.pendingFx.filter((f) => f.at > this.now);
-      for (const f of due) f.fn();
+      for (const f of due) if (typeof f.fn === 'function') f.fn();
     }
 
     // способность «Накопление»: по истечении — залп, пока действует — авто-слияние

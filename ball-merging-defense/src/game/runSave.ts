@@ -19,7 +19,8 @@ export function serializeEngine(e: Engine): string {
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(e)) {
     // враги напарника и очередь попаданий — только на время сессии, не сохраняются
-    if (k === 'onEvent' || k === 'parts' || k === 'foreign') continue;
+    // очередь вспышек хранит функции: после восстановления они бы сломали шаг игры (f.fn is not a function)
+    if (k === 'onEvent' || k === 'parts' || k === 'foreign' || k === 'pendingFx') continue;
     const v = (e as unknown as Record<string, unknown>)[k];
     if (typeof v === 'function') continue;
     out[k] = v;
