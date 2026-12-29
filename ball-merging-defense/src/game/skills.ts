@@ -81,7 +81,8 @@ export type ModKey =
 export type TypeMods = Partial<Record<ModKey, number>>;
 
 // Цена узла в монетах (общая): не меньше 1000. Ряд 1 и авто-узел — 1000, ряд 2 — 2000, ряд 3 — 3000.
-export const TIER_COINS: Record<1 | 2 | 3 | 0, number> = { 0: 1000, 1: 1000, 2: 2000, 3: 3000 };
+// Цена узла в монетах по ярусу. Было 1000/2000/3000 — в 10 раз дешевле (решение по обратной связи, можно поменять здесь)
+export const TIER_COINS: Record<1 | 2 | 3 | 0, number> = { 0: 100, 1: 100, 2: 200, 3: 300 };
 
 export type NodeKey = 'auto' | 'a' | 'b' | 'a1' | 'a2' | 'b1' | 'b2' | 'a1x' | 'a2x' | 'b1x' | 'b2x';
 
