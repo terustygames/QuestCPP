@@ -1025,9 +1025,6 @@ export class Engine {
       t0: this.now, dur: MERGE_DUR, popped: false,
     };
     sfx.merge();
-    if (B.level >= 2) {
-      this.setBanner(`Заряд ${B.level} — переключи на «Совмещение» — шарик взорвётся залпом`, 2.8);
-    }
   }
 
   // Режим совмещения: два соседних шарика стреляют.
@@ -1122,7 +1119,6 @@ export class Engine {
       fired++;
     }
     this.sel = null;
-    if (ready.length > 2) this.setBanner(`Цепь — ${ready.length} шариков, +${bonus} к урону`, 1.4);
   }
 
   // ---------- Авто-линия ----------
@@ -2131,7 +2127,6 @@ export class Engine {
       if (this.chainCount >= 4) {
         const bonus = this.chainCount - 1;
         this.essence += bonus;
-        this.setBanner(`Цепная реакция — ${this.chainCount}, бонус ${bonus} эссенции`, 2);
         sfx.clear();
       }
       this.maxChain = Math.max(this.maxChain, this.chainCount);
