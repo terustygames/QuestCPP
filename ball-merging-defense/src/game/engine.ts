@@ -929,8 +929,6 @@ export class Engine {
     }
     this.essence -= CONFIG.upgradeCost;
     this.typeLevels[t] += 1;
-    const lvl = this.typeLevels[t];
-    this.setBanner(`${TYPE_INFO[t].name} — уровень ${lvl}`, 1.4);
     for (const cell of this.grid) {
       if (cell && cell.type === t) cell.pulse = this.now;
     }
@@ -1955,7 +1953,6 @@ export class Engine {
         this.setBanner(`Скоро босс — ${BOSS_DEFS[this.pendingBossId as BossId].name}`, 3);
       } else {
         this.prepUntil = this.now + CONFIG.prepTime;
-        this.setBanner(`Волна зачищена, бонус ${bonus} эссенции`, 2.2);
       }
     }
 
