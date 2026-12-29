@@ -1375,12 +1375,13 @@ export class Engine {
   }
 
   toggleMode() {
-    if (this.abilityUntil !== null) return; // пока действует способность, режим не меняется
     if (this.mode === 'combine') {
       this.mode = 'accumulate';
       this.sel = null;
       sfx.modeOn();
     } else {
+      // переключение в совмещение досрочно заканчивает способность (остаток времени не возвращается)
+      this.abilityUntil = null;
       this.mode = 'combine';
       this.sel = null;
       this.detonateCharged(0.08); // без надписи, если заряженных нет

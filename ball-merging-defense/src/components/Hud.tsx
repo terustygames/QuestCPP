@@ -407,8 +407,6 @@ export function Controls({
   onLeave?: () => void; // кооператив: выход из матча (с подтверждением)
 }) {
   const accum = g.mode === 'accumulate';
-  // способность «Накопление» (10 секунд): пока действует, режим не меняется
-  const abilityOn = g.abilityUntil !== null;
   return (
     <div
       className="flex items-stretch gap-2 px-3"
@@ -419,7 +417,6 @@ export function Controls({
     >
       <button
         onClick={onToggleMode}
-        disabled={abilityOn}
         data-mode-toggle
         aria-label="Сменить режим"
         className={`flex min-h-[54px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border px-1.5 text-[13px] font-bold transition-all active:scale-[0.96] sm:text-[15px] ${
