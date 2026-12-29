@@ -1383,9 +1383,7 @@ export class Engine {
     } else {
       this.mode = 'combine';
       this.sel = null;
-      if (this.detonateCharged(0.08) === 0) {
-        this.setBanner('Нет заряженных шариков (нужен уровень 2 и выше)', 2);
-      }
+      this.detonateCharged(0.08); // без надписи, если заряженных нет
     }
   }
 
