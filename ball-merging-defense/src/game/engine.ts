@@ -838,12 +838,12 @@ export class Engine {
     return Math.max(CONFIG.spawnIntervalMin, base - this.wave * 0.03);
   }
 
-  // kind: 0 = обычный враг, 1 или 2 = босс (BOSS_DEFS), CHARGER_KIND = заряжающийся моб
+  // kind: 0 = обычный враг, 1..4 = босс (BOSS_DEFS), CHARGER_KIND = заряжающийся моб
   spawnEnemy(kind: number) {
     const w = this.wave;
     const charger = kind === CHARGER_KIND;
     const mini = kind === MINI_KIND;
-    const boss = (kind === 1 || kind === 2) && !charger && !mini;
+    const boss = BOSS_IDS.includes(kind as BossId) && !charger && !mini;
     // T выбирается при создании моба
     const chargeT = charger
       ? CONFIG.charger.chargeMin + Math.random() * (CONFIG.charger.chargeMax - CONFIG.charger.chargeMin)

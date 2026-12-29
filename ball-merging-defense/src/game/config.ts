@@ -30,12 +30,12 @@ export type OrbType =
 // ---------- Размеры игрового поля (логические пиксели) ----------
 // Портретная ориентация: поле рассчитано под вертикальный экран телефона.
 // На десктопе оно просто масштабируется и центрируется.
-export const STAGE_W = 640;
-export const STAGE_H = 620;
+export const STAGE_W = 480;
+export const STAGE_H = 800;
 
 // ---------- Сетка шариков ----------
-export const COLS = 7;
-export const ROWS = 5;
+export const COLS = 5;
+export const ROWS = 7;
 export const CELL = 78; // клетка крупнее: шарики легче нажимать пальцем
 export const GAP = 6;
 // Сетка сдвинута вправо от центра: слева между ней и трассой врагов есть зазор (стол не касается дороги)
@@ -69,11 +69,15 @@ export function isAdj(a: number, b: number) {
 // Верхняя кромка — общая линия посередине экрана. В кооперативе поле напарника
 // стоит сверху, зеркально по вертикали, поэтому его путь сходится с моим в одну линию,
 // а выход обоих полей — один, справа в центре.
+// Геометрия дорог считается от стола: зазор TABLE_GAP между дорогой и столом одинаковый слева и сверху.
+const TABLE_PAD = 8; // отступ стола вокруг сетки
+const TABLE_GAP = 12; // зазор между дорогой и столом
+const ROAD_HALF = 12; // половина толщины дороги (линия 24 px)
+const GRID_BOTTOM = GRID_Y + ROWS * CELL + (ROWS - 1) * GAP;
 export const TRACK_PTS = [
-  { x: 12, y: 550 }, // спавн
-  // обе дороги стоят на одинаковом зазоре 12 px от стола: левая по x=12, верхняя по y=96
-  { x: 12, y: 96 }, // вверх по левому краю до общей линии
-  { x: 626, y: 96 }, // вправо до выхода
+  { x: GRID_X - TABLE_PAD - TABLE_GAP - ROAD_HALF, y: GRID_BOTTOM + TABLE_PAD + TABLE_GAP + ROAD_HALF }, // спавн: слева внизу
+  { x: GRID_X - TABLE_PAD - TABLE_GAP - ROAD_HALF, y: GRID_Y - TABLE_PAD - TABLE_GAP - ROAD_HALF }, // вверх по левому краю до общей линии
+  { x: STAGE_W - ROAD_HALF, y: GRID_Y - TABLE_PAD - TABLE_GAP - ROAD_HALF }, // вправо до выхода
 ];
 const SEG_LEN = TRACK_PTS.slice(1).map((p, i) => Math.hypot(p.x - TRACK_PTS[i].x, p.y - TRACK_PTS[i].y));
 // Длина пути от спавна до выхода
@@ -264,7 +268,7 @@ export const ALL_TYPES: OrbType[] = [
 export const CLASSIC_TYPES: OrbType[] = ['fire', 'ice', 'bolt', 'poison', 'spiky', 'amp'];
 
 // ---------- Боссы (двое, рулетка выбирает одного перед босс-волной) ----------
-export type BossId = 1 | 2;
+export type BossId = 1 | 2 | 3 | 4;
 export interface BossDef {
   id: BossId;
   name: string;
@@ -302,18 +306,42 @@ export const BOSS_DEFS: Record<BossId, BossDef> = {
     reward: 18,
     desc: 'стандартное здоровье, высокая скорость — готовь замедление и паралич',
   },
+  3: {
+    id: 3,
+    name: 'Колосс',
+    color: '#d6a24a',
+    dark: '#4a2f0c',
+    glow: 'rgba(214,162,74,',
+    hpMult: 2.6,
+    speedMult: 0.5,
+    radius: 36,
+    reward: 30,
+    desc: 'очень много здоровья, очень низкая скорость',
+  },
+  4: {
+    id: 4,
+    name: 'Тень',
+    color: '#a78bfa',
+    dark: '#1e1238',
+    glow: 'rgba(167,139,250,',
+    hpMult: 1.8,
+    speedMult: 1.3,
+    radius: 28,
+    reward: 22,
+    desc: 'среднее здоровье, высокая скорость',
+  },
 };
-export const BOSS_IDS: BossId[] = [1, 2];
+export const BOSS_IDS: BossId[] = [1, 2, 3, 4];
 // Босс волны в кооперативе: одинаковый у обоих игроков (без рулетки и случайности)
 export function bossForWave(wave: number): BossId {
   const k = Math.max(0, Math.floor(wave / 5) - 1); // 5 — CONFIG.bossEvery
   return BOSS_IDS[k % BOSS_IDS.length];
 }
-// Код в плане спавна для заряжающегося моба (0 — обычный, 1/2 — боссы)
-export const CHARGER_KIND = 3;
+// Код в плане спавна для заряжающегося моба (0 — обычный, 1..4 — боссы)
+export const CHARGER_KIND = 10;
 
 // ---------- Минибосс: сильнее обычного врага, слабее большого босса; не босс для правил ----------
-export const MINI_KIND = 4; // код в плане спавна
+export const MINI_KIND = 11; // код в плане спавна
 export const MINI_DEF = {
   name: 'Таран',
   color: '#f59e0b',

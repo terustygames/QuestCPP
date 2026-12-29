@@ -612,7 +612,7 @@ function drawBanner(x: CanvasRenderingContext2D, g: Engine) {
   x.font = '700 17px Unbounded, Manrope, system-ui, sans-serif';
   const w = x.measureText(g.banner).width + 40;
   const cx = STAGE_W / 2;
-  const cy = 108;
+  const cy = STAGE_H - 22; // баннер под полем, не поверх сетки
   roundedRect(x, cx - w / 2, cy - 21, w, 42, 16);
   x.fillStyle = '#1e293b';
   x.fill();
@@ -879,7 +879,10 @@ function hexRgb(hex: string): [number, number, number] {
 }
 
 // ---------- Боссы: свой рисунок, а не плоский круг ----------
-// Громила — тяжёлый, рогатый, злое лицо с зубами. Стриж — быстрый, крылья и полоса скорости.
+// 1 Громила — рогатый, злое лицо с зубастой пастью
+// 2 Стриж — крылья, узкие светящиеся глаза, полоса скорости
+// 3 Колосс — панцирь с шипами, широкий визор
+// 4 Тень — капюшон, рваный хвост, светящиеся глаза
 interface BossLook { id: number; color: string; dark: string; glow: string }
 function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: number, def: BossLook, vnow: number, tx: number, ty: number) {
   const R = r * (1 + 0.035 * Math.sin(vnow * 3 + def.id));
@@ -892,7 +895,22 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
   x.arc(ex, ey, R * 2.1, 0, Math.PI * 2);
   x.fill();
 
-  if (def.id === 2) {
+  // декор позади тела
+  if (def.id === 1) {
+    // рога вверх-наружу
+    for (const sd of [-1, 1]) {
+      x.beginPath();
+      x.moveTo(ex + sd * R * 0.6, ey - R * 0.45);
+      x.lineTo(ex + sd * R * 1.0, ey - R * 1.25);
+      x.lineTo(ex + sd * R * 0.15, ey - R * 0.85);
+      x.closePath();
+      x.fillStyle = '#f5e6c8';
+      x.fill();
+      x.strokeStyle = def.dark;
+      x.lineWidth = 2;
+      x.stroke();
+    }
+  } else if (def.id === 2) {
     // полоса скорости позади (против направления движения)
     x.save();
     x.lineCap = 'round';
@@ -922,19 +940,48 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
       x.lineWidth = 2;
       x.stroke();
     }
-  } else {
-    // рога вверх-наружу
-    for (const sd of [-1, 1]) {
+  } else if (def.id === 3) {
+    // панцирь: восемь шипов по кругу
+    x.fillStyle = '#e7d3a0';
+    x.strokeStyle = def.dark;
+    x.lineWidth = 1.5;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const bx = ex + ca * R * 0.92;
+      const by = ey + sa * R * 0.92;
+      const px = -sa * R * 0.16;
+      const py = ca * R * 0.16;
       x.beginPath();
-      x.moveTo(ex + sd * R * 0.6, ey - R * 0.45);
-      x.lineTo(ex + sd * R * 1.0, ey - R * 1.25);
-      x.lineTo(ex + sd * R * 0.15, ey - R * 0.85);
+      x.moveTo(bx + px, by + py);
+      x.lineTo(ex + ca * R * 1.36, ey + sa * R * 1.36);
+      x.lineTo(bx - px, by - py);
       x.closePath();
-      x.fillStyle = '#f5e6c8';
       x.fill();
-      x.strokeStyle = def.dark;
-      x.lineWidth = 2;
       x.stroke();
+    }
+  } else {
+    // капюшон и рваный хвост
+    x.beginPath();
+    x.moveTo(ex - R * 0.95, ey + R * 0.2);
+    x.quadraticCurveTo(ex - R * 0.75, ey - R * 1.25, ex, ey - R * 1.5);
+    x.quadraticCurveTo(ex + R * 0.75, ey - R * 1.25, ex + R * 0.95, ey + R * 0.2);
+    x.closePath();
+    x.fillStyle = def.dark;
+    x.fill();
+    x.strokeStyle = def.dark;
+    x.lineWidth = 2;
+    x.stroke();
+    x.fillStyle = def.dark;
+    for (const dx of [-0.55, 0, 0.55]) {
+      const tipY = ey + R * (dx === 0 ? 1.7 : 1.45);
+      x.beginPath();
+      x.moveTo(ex + dx * R - R * 0.2, ey + R * 0.8);
+      x.lineTo(ex + dx * R, tipY);
+      x.lineTo(ex + dx * R + R * 0.2, ey + R * 0.8);
+      x.closePath();
+      x.fill();
     }
   }
 
@@ -951,35 +998,11 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
   x.lineWidth = 2.5;
   x.stroke();
 
-  // глаза
   const lx = ex - R * 0.33;
   const rx = ex + R * 0.33;
   const ey0 = ey - R * 0.12;
-  if (def.id === 2) {
-    // узкие светящиеся глаза
-    for (const cx of [lx, rx]) {
-      x.save();
-      x.shadowColor = def.color;
-      x.shadowBlur = 8;
-      x.fillStyle = '#ffffff';
-      x.beginPath();
-      x.ellipse(cx, ey0, R * 0.2, R * 0.13, 0, 0, Math.PI * 2);
-      x.fill();
-      x.restore();
-      x.fillStyle = '#0b1220';
-      x.beginPath();
-      x.arc(cx + R * 0.05, ey0 + R * 0.02, R * 0.08, 0, Math.PI * 2);
-      x.fill();
-    }
-    // ухмылка
-    x.strokeStyle = '#0b1220';
-    x.lineWidth = 2.2;
-    x.lineCap = 'round';
-    x.beginPath();
-    x.arc(ex, ey + R * 0.12, R * 0.26, Math.PI * 0.15, Math.PI * 0.85);
-    x.stroke();
-  } else {
-    // злые глаза с бровями
+  if (def.id === 1) {
+    // злые глаза с бровями и зубастая пасть
     for (const cx of [lx, rx]) {
       x.fillStyle = '#ffffff';
       x.beginPath();
@@ -999,7 +1022,6 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
     x.moveTo(rx + R * 0.26, ey - R * 0.44);
     x.lineTo(rx - R * 0.22, ey - R * 0.3);
     x.stroke();
-    // зубастая пасть
     x.fillStyle = '#1a0606';
     x.beginPath();
     x.moveTo(ex - R * 0.36, ey + R * 0.26);
@@ -1010,13 +1032,57 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
     x.closePath();
     x.fill();
     x.fillStyle = '#f8fafc';
-    for (const tx2 of [-0.2, 0.0, 0.2]) {
+    for (const k of [-0.2, 0.0, 0.2]) {
       x.beginPath();
-      x.moveTo(ex + tx2 * R - R * 0.07, ey + R * 0.27);
-      x.lineTo(ex + tx2 * R + R * 0.07, ey + R * 0.27);
-      x.lineTo(ex + tx2 * R, ey + R * 0.38);
+      x.moveTo(ex + k * R - R * 0.07, ey + R * 0.27);
+      x.lineTo(ex + k * R + R * 0.07, ey + R * 0.27);
+      x.lineTo(ex + k * R, ey + R * 0.38);
       x.closePath();
       x.fill();
+    }
+  } else if (def.id === 2) {
+    // узкие светящиеся глаза и ухмылка
+    for (const cx of [lx, rx]) {
+      x.save();
+      x.shadowColor = def.color;
+      x.shadowBlur = 8;
+      x.fillStyle = '#ffffff';
+      x.beginPath();
+      x.ellipse(cx, ey0, R * 0.2, R * 0.13, 0, 0, Math.PI * 2);
+      x.fill();
+      x.restore();
+      x.fillStyle = '#0b1220';
+      x.beginPath();
+      x.arc(cx + R * 0.05, ey0 + R * 0.02, R * 0.08, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.strokeStyle = '#0b1220';
+    x.lineWidth = 2.2;
+    x.lineCap = 'round';
+    x.beginPath();
+    x.arc(ex, ey + R * 0.12, R * 0.26, Math.PI * 0.15, Math.PI * 0.85);
+    x.stroke();
+  } else if (def.id === 3) {
+    // широкий визор с горящей полосой
+    x.fillStyle = '#1a1205';
+    x.fillRect(ex - R * 0.62, ey - R * 0.2, R * 1.24, R * 0.3);
+    x.save();
+    x.shadowColor = def.color;
+    x.shadowBlur = 10;
+    x.fillStyle = def.color;
+    x.fillRect(ex - R * 0.5, ey - R * 0.09, R * 1.0, R * 0.08);
+    x.restore();
+  } else {
+    // светящиеся глаза под капюшоном
+    for (const cx of [lx, rx]) {
+      x.save();
+      x.shadowColor = def.color;
+      x.shadowBlur = 10;
+      x.fillStyle = '#f5f3ff';
+      x.beginPath();
+      x.ellipse(cx, ey0, R * 0.17, R * 0.22, 0, 0, Math.PI * 2);
+      x.fill();
+      x.restore();
     }
   }
 
@@ -1640,7 +1706,7 @@ function drawScene(
     drawChip(
       x,
       STAGE_W / 2,
-      STAGE_H - 46,
+      STAGE_H - 62,
       g.nextWaveBoss
         ? `Следующая волна — босс ${bossName}, врагов ${g.nextWaveSize}`
         : `Следующая волна — врагов ${g.nextWaveSize}`,
