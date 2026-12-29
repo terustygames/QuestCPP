@@ -1,5 +1,5 @@
 // Окно шарика: описание и вкладка «Дерево» с предпросмотром.
-// Зажатый в инвентаре (или в магазине) шарик открывает это окно.
+// Шарик в инвентаре открывает это окно (тап — сразу дерево, зажатие — описание), и в магазине тоже.
 // Дерево можно тянуть вверх и вниз (или крутить колесом).
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
@@ -44,20 +44,22 @@ function nodePos(id: string, type: OrbType) {
   return { x: colX(n.col), y: ROW_Y[n.row] };
 }
 
-type Tab = 'info' | 'tree';
+export type Tab = 'info' | 'tree';
 
 export function BallModal({
   type,
   meta,
   onUpdate,
   onClose,
+  startTab = 'info',
 }: {
   type: OrbType;
   meta: MetaState;
   onUpdate: (fn: (m: MetaState) => MetaState) => void;
   onClose: () => void;
+  startTab?: Tab;
 }) {
-  const [tab, setTab] = useState<Tab>('info');
+  const [tab, setTab] = useState<Tab>(startTab);
   const [toast, showToast] = useToast();
   const info = TYPE_INFO[type];
   const owned = ownsBall(meta, type);

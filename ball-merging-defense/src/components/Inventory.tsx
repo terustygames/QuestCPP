@@ -1,5 +1,6 @@
 // Инвентарь: колода из шести шариков и коллекция всех шариков.
-// Тап по шарику — в колоду или из неё. Зажать — описание и дерево навыков.
+// Тап по шарику — дерево навыков. Кнопка «Собрать колоду» включает режим выбора:
+// тап по шарику — в колоду или из неё. Зажатие слота колоды — описание.
 import { useState } from 'react';
 import { Check, Gift, Lock } from 'lucide-react';
 import { ALL_TYPES, TYPE_INFO, type OrbType } from '../game/config';
@@ -7,16 +8,23 @@ import { sfx } from '../game/audio';
 import { META_CFG, ownsBall, toggleDeck, treeProgress, type MetaState } from '../game/meta';
 import { orbSpriteUrl } from './GameStage';
 import { CurrencyChips, Screen, Toast, TopBar, useLongPress, useToast } from './common';
-import { BallModal } from './BallModal';
+import { BallModal, type Tab } from './BallModal';
+
+// Что открыть в окне шарика: дерево (тап) или описание (зажатие)
+type Detail = { t: OrbType; tab: Tab };
 
 // Слот колоды: пустой или с шариком (тап — убрать из колоды, зажать — описание)
 function DeckSlot({
   t,
+  selecting,
   onTap,
+  onOpen,
   onLong,
 }: {
   t: OrbType | undefined;
+  selecting: boolean;
   onTap: (t: OrbType) => void;
+  onOpen: (t: OrbType) => void;
   onLong: (t: OrbType) => void;
 }) {
   const press = useLongPress(() => t && onLong(t));
@@ -31,7 +39,9 @@ function DeckSlot({
     <button
       {...press.handlers}
       onClick={() => {
-        if (!press.wasLong()) onTap(t);
+        if (press.wasLong()) return;
+        if (selecting) onTap(t);
+        else onOpen(t);
       }}
       aria-label={`${TYPE_INFO[t].name} в колоде`}
       className="relative flex aspect-square items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/[0.07] transition active:scale-95"
@@ -49,26 +59,19 @@ function BallTile({
   t,
   meta,
   inDeck,
-  onTap,
-  onLong,
+  onClick,
 }: {
   t: OrbType;
   meta: MetaState;
   inDeck: boolean;
-  onTap: (t: OrbType) => void;
-  onLong: (t: OrbType) => void;
+  onClick: (t: OrbType) => void;
 }) {
-  const press = useLongPress(() => onLong(t));
   const owned = ownsBall(meta, t);
   const prog = treeProgress(meta, t);
   const info = TYPE_INFO[t];
   return (
     <button
-      {...press.handlers}
-      onClick={() => {
-        if (press.wasLong()) return;
-        onTap(t);
-      }}
+      onClick={() => onClick(t)}
       aria-label={info.name}
       className={`relative flex flex-col items-center rounded-2xl border p-2 text-center transition active:scale-[0.97] ${
         inDeck
@@ -116,9 +119,11 @@ export function Inventory({
   onUpdate: (fn: (m: MetaState) => MetaState) => void;
   onBack: () => void;
 }) {
-  const [detail, setDetail] = useState<OrbType | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [selecting, setSelecting] = useState(false); // режим сборки колоды
   const [toast, showToast] = useToast();
 
+  // Тап по шарику в колоде: открыть дерево, а в режиме сборки — убрать из колоды
   const tap = (t: OrbType) => {
     if (!ownsBall(meta, t)) {
       return showToast(`${TYPE_INFO[t].name} выпадает из сундуков — ежедневного и после забега`);
@@ -139,25 +144,51 @@ export function Inventory({
         {/* на широком экране контент в узкой колонке, иначе карточки растягиваются на весь монитор */}
         <div className="mx-auto w-full max-w-[760px]">
         <section className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2 flex items-center justify-between gap-2">
             <div className="text-[14px] font-extrabold text-slate-100">Колода</div>
-            <div
-              className={`rounded-lg px-2 py-0.5 text-[12px] font-extrabold tabular-nums ${
-                full ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'
-              }`}
-            >
-              {meta.deck.length} / {META_CFG.deckSize}
+            <div className="flex items-center gap-2">
+              <div
+                className={`rounded-lg px-2 py-0.5 text-[12px] font-extrabold tabular-nums ${
+                  full ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'
+                }`}
+              >
+                {meta.deck.length} / {META_CFG.deckSize}
+              </div>
+              <button
+                onClick={() => setSelecting((v) => !v)}
+                aria-pressed={selecting}
+                className={`whitespace-nowrap rounded-lg border px-2.5 py-1 text-[12px] font-bold transition active:scale-95 ${
+                  selecting
+                    ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
+                    : 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                }`}
+              >
+                {selecting ? 'Готово' : 'Собрать колоду'}
+              </button>
             </div>
           </div>
-          <div className="grid grid-cols-6 gap-1.5">
+          <div className={`grid grid-cols-6 gap-1.5 rounded-xl ${selecting ? 'ring-1 ring-amber-400/40' : ''}`}>
             {Array.from({ length: META_CFG.deckSize }, (_, i) => (
-              <DeckSlot key={i} t={meta.deck[i]} onTap={tap} onLong={setDetail} />
+              <DeckSlot
+                key={i}
+                t={meta.deck[i]}
+                selecting={selecting}
+                onTap={tap}
+                onOpen={(t) => setDetail({ t, tab: 'tree' })}
+                onLong={(t) => setDetail({ t, tab: 'info' })}
+              />
             ))}
           </div>
-          {!full && (
-            <p className="mt-1 text-[12px] font-semibold text-amber-300/90">
-              Соберите колоду до {META_CFG.deckSize} шариков, чтобы начать забег.
+          {selecting ? (
+            <p className="mt-1 text-[12px] font-semibold text-emerald-300/90">
+              Нажимайте шарики ниже: в колоду или из неё. Когда готово, нажмите «Готово».
             </p>
+          ) : (
+            !full && (
+              <p className="mt-1 text-[12px] font-semibold text-amber-300/90">
+                Соберите колоду до {META_CFG.deckSize} шариков, чтобы начать забег.
+              </p>
+            )
           )}
         </section>
 
@@ -169,15 +200,22 @@ export function Inventory({
               t={t}
               meta={meta}
               inDeck={meta.deck.includes(t)}
-              onTap={tap}
-              onLong={setDetail}
+              onClick={(x) => (selecting ? tap(x) : setDetail({ t: x, tab: 'tree' }))}
             />
           ))}
         </div>
         </div>
       </div>
 
-      {detail && <BallModal type={detail} meta={meta} onUpdate={onUpdate} onClose={() => setDetail(null)} />}
+      {detail && (
+        <BallModal
+          type={detail.t}
+          startTab={detail.tab}
+          meta={meta}
+          onUpdate={onUpdate}
+          onClose={() => setDetail(null)}
+        />
+      )}
       <Toast msg={toast} />
     </Screen>
   );
