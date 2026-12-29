@@ -17,6 +17,7 @@ import {
   GAP,
   GRID_X,
   GRID_Y,
+  TABLE_PAD,
   COLS,
   ROWS,
   TRACK_PTS,
@@ -486,7 +487,6 @@ function buildStaticLayer(w: number, h: number, mode: 'solo' | 'coop'): HTMLCanv
   }
 
   // стол каждого поля: скруглённая панель вокруг сетки, на ней слоты-клетки (видны и под шариками, в зазорах)
-  const TABLE_PAD = 8;
   const gridW = COLS * CELL + (COLS - 1) * GAP;
   const gridH = ROWS * CELL + (ROWS - 1) * GAP;
   for (const v of views) {
@@ -1464,16 +1464,23 @@ function drawScene(
   for (let i = 0; i < g.grid.length; i++) {
     const o = g.grid[i];
     if (!o) continue;
-    // падение после лопания: шарик съезжает из старой клетки (ускорение к концу)
-    const base = cellC(i);
-    let fallDy = 0;
-    const fallAge = g.now - (o.fallT0 ?? -1);
-    if (o.fallRows && fallAge >= 0 && fallAge < 0.3) {
-      const p = fallAge / 0.3;
-      fallDy = -o.fallRows * (CELL + GAP) * (1 - p * p);
+    // падение: шарик летит сверху в клетку (ускоряется). Пока он в воздухе,
+    // видно только сам шарик, над столом и без меток; обрезка по верхней кромке стола
+    const c = cellC(i);
+    const fallAge = g.now - (o.fallT0 ?? 0);
+    const fallDur = o.fallDur ?? 0;
+    if (o.fallPx && fallAge < fallDur) {
+      const p = Math.min(1, Math.max(0, fallAge / fallDur));
+      const lift = o.fallPx * (1 - p * p);
+      x.save();
+      x.beginPath();
+      x.rect(0, GRID_Y - TABLE_PAD, STAGE_W, STAGE_H);
+      x.clip();
+      x.drawImage(sprites[o.type], c.x - 48, c.y - lift - 48, 96, 96);
+      x.restore();
+      continue;
     }
-    const c = { x: base.x, y: base.y + fallDy };
-    // анимация появления: шарик вырастает из нуля
+    // анимация появления: шарик вырастает из нуля (падающий уже в полном размере)
     const sinceBorn = g.now - o.bornAt;
     let scale = 1;
     if (sinceBorn < 0) scale = 0.35; // ещё не время (каскад старта)

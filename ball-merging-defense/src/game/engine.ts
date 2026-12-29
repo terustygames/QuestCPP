@@ -12,6 +12,8 @@ import {
   bossForWave,
   CLASSIC_TYPES,
   CONFIG,
+  CELL,
+  GAP,
   COLS,
   ROWS,
   LEAK_AT,
@@ -78,8 +80,9 @@ export interface OrbState {
   cdLen: number; // полная длина текущей перезарядки (для кольца на поле)
   bornAt: number; // для анимации появления
   pulse: number; // для анимации "толчка" при слиянии
-  fallRows?: number; // на сколько рядов шарик упал после лопания (анимация падения)
+  fallPx?: number; // на сколько пикселей шарик ещё летит сверху (падение в клетку)
   fallT0?: number; // когда начал падать
+  fallDur?: number; // длительность падения, с
 }
 
 export interface EnemyState {
@@ -275,6 +278,7 @@ export class Engine {
   popQueue: { at: number; cell: number; count: number; amp?: boolean }[] = [];
   popQueued = new Set<number>();
   settleDirty = false; // после удаления шарика колонки нужно уплотнить
+  pendingFx: { at: number; fn: () => void }[] = []; // вспышки и звуки, которые срабатывают при касании клетки
   chainCount = 0;
   // Авто-линия: id шариков последней проведённой линии. Линия стреляет сама,
   // когда её шарики перезарядились; новая линия заменяет старую.
@@ -466,14 +470,19 @@ export class Engine {
     this.popQueue.length = 0;
     this.popQueued.clear();
     for (let i = 0; i < this.grid.length; i++) {
+      const t0 = this.now + i * 0.03;
+      const dur = this.dropTime(i);
       this.grid[i] = {
         id: this.nextId++,
         type: this.randomOrbType(),
         level: 1,
         cdUntil: 0,
         cdLen: CONFIG.cooldown,
-        bornAt: this.now + i * 0.03,
+        bornAt: t0 + dur - 0.18,
         pulse: this.now,
+        fallPx: this.dropDistance(i),
+        fallT0: t0,
+        fallDur: dur,
       };
     }
     this.emitAmpArrows();
@@ -500,6 +509,7 @@ export class Engine {
     this.traps = [];
     this.bengalSparks = [];
     this.mergeFx = null;
+    this.pendingFx = [];
     this.refillField();
   }
 
@@ -857,8 +867,9 @@ export class Engine {
         this.grid[j] = o;
         if (j !== i) {
           moved.set(i, j);
-          o.fallRows = write - r;
+          o.fallPx = (write - r) * (CELL + GAP);
           o.fallT0 = this.now;
+          o.fallDur = 0.3;
         }
         write--;
       }
@@ -910,34 +921,54 @@ export class Engine {
   // ============ ДЕЙСТВИЯ ИГРОКА ============
   // Поместить новый шарик в пустую клетку. Бесплатно:
   // автоматически (nextAutoFill) или по тапу игрока в пустую клетку.
+  // Время падения в клетку: нижние ряды падают дольше
+  dropTime(cell: number) {
+    return 0.2 + Math.floor(cell / COLS) * 0.06;
+  }
+
+  // Расстояние падения: старт выше стола, за его верхней кромкой (там шарик не виден)
+  dropDistance(cell: number) {
+    return (Math.floor(cell / COLS) + 1) * (CELL + GAP) + 60;
+  }
+
   placeOrbAt(cell: number, auto = false) {
     if (this.grid[cell]) return;
     const type = this.randomOrbType();
+    const dur = this.dropTime(cell);
     this.grid[cell] = {
       id: this.nextId++,
       type,
       level: 1,
       cdUntil: 0,
       cdLen: CONFIG.cooldown,
-      bornAt: this.now,
+      bornAt: this.now + dur - 0.18,
       pulse: this.now,
+      fallPx: this.dropDistance(cell),
+      fallT0: this.now,
+      fallDur: dur,
     };
     this.popQueued.delete(cell);
-    const c = cellC(cell);
-    this.ring(c.x, c.y, TYPE_INFO[type].color, auto ? 46 : 60);
-    this.spark(c.x, c.y, TYPE_INFO[type].color, auto ? 4 : 6, 90);
-    if (type === 'amp') {
-      for (const n of neighbors4(cell)) {
-        if (this.grid[n]) {
-          const nc = cellC(n);
-          this.arrowSpark(nc.x, nc.y);
+    // вспышка, искры и звук — в момент касания клетки, а не при появлении над столом
+    this.pendingFx.push({
+      at: this.now + dur,
+      fn: () => {
+        const c = cellC(cell);
+        this.ring(c.x, c.y, TYPE_INFO[type].color, auto ? 46 : 60);
+        this.spark(c.x, c.y, TYPE_INFO[type].color, auto ? 4 : 6, 90);
+        if (type === 'amp') {
+          for (const n of neighbors4(cell)) {
+            if (this.grid[n]) {
+              const nc = cellC(n);
+              this.arrowSpark(nc.x, nc.y);
+            }
+          }
+        } else if (this.isAmplified(cell)) {
+          this.arrowSpark(c.x, c.y);
         }
-      }
-    } else if (this.isAmplified(cell)) {
-      this.arrowSpark(c.x, c.y);
-    }
-    if (auto) sfx.place();
-    else sfx.buy();
+        if (auto) sfx.place();
+        else sfx.buy();
+      },
+    });
   }
 
   // Улучшение типа (долгое нажатие на шарик на поле): шарик расходится —
@@ -1840,6 +1871,13 @@ export class Engine {
   // ============ ГЛАВНЫЙ ЦИКЛ (вызывается 60 раз/сек) ============
   step(dt: number) {
     this.now += dt;
+
+    // отложенные вспышки: срабатывают, когда шарик коснулся клетки
+    if (this.pendingFx.length) {
+      const due = this.pendingFx.filter((f) => f.at <= this.now);
+      this.pendingFx = this.pendingFx.filter((f) => f.at > this.now);
+      for (const f of due) f.fn();
+    }
 
     // слияние в накоплении: в момент касания вспышка, частицы и уровень на шарике B
     const mf = this.mergeFx;
