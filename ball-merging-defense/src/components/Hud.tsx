@@ -59,54 +59,25 @@ function IconBtn({
   );
 }
 
-export function Header({
+// Способность и подарки: над полем, в правом верхнем углу (абсолютно, поэтому не сдвигают
+// панель и не перекрывают счётчики). В кооперативе верхняя половина — поле напарника, и кнопки
+// опускаются к моему полю.
+export function StageActions({
   g,
-  paused,
-  speed,
-  muted,
-  onPause,
-  onSpeed,
-  speedPending = false,
-  onMute,
-  onHelp,
+  top,
   onUseAbility,
   onOpenGift,
 }: {
   g: Engine;
-  paused: boolean;
-  speed: number;
-  muted: boolean;
-  onPause: () => void;
-  onSpeed: () => void;
-  speedPending?: boolean; // кооп: мой голос ждёт напарника
-  onMute: () => void;
-  onHelp: () => void;
+  top: number | string;
   onUseAbility: () => void;
   onOpenGift: () => void;
 }) {
   const abilityOn = g.abilityUntil !== null;
   const secLeft = abilityOn ? Math.max(0, Math.ceil((g.abilityUntil as number) - g.now)) : 0;
+  if (!(g.abilityCharges > 0 || abilityOn || g.giftCharges > 0)) return null;
   return (
-    <header
-      className="flex items-center justify-between gap-2 px-3"
-      style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}
-    >
-      <div className="font-display hidden bg-gradient-to-r from-cyan-300 via-sky-400 to-violet-400 bg-clip-text text-[15px] font-black tracking-wide text-transparent sm:block">
-        AngryBalls
-      </div>
-      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-        <Chip icon={<Flag size={13} className="shrink-0 text-amber-300" />} value={g.wave} />
-        <Chip
-          icon={<Heart size={13} className="shrink-0 text-rose-400" fill="currentColor" />}
-          value={g.lives}
-          tone={g.lives <= 5 ? '#fda4af' : undefined}
-        />
-        <Chip icon={<Gem size={13} className="shrink-0 text-cyan-300" />} value={g.essence} />
-        {g.status === 'wave' && (
-          <Chip icon={<Skull size={13} className="shrink-0 text-slate-300" />} value={g.enemiesLeft} />
-        )}
-      </div>
-      <div className="flex items-center gap-1.5">
+    <div className="absolute right-2 z-10 flex items-center gap-1.5" style={{ top }}>
         {(g.abilityCharges > 0 || abilityOn) && (
           <button
             onClick={onUseAbility}
@@ -144,6 +115,52 @@ export function Header({
             </span>
           </button>
         )}
+    </div>
+  );
+}
+
+export function Header({
+  g,
+  paused,
+  speed,
+  muted,
+  onPause,
+  onSpeed,
+  speedPending = false,
+  onMute,
+  onHelp,
+}: {
+  g: Engine;
+  paused: boolean;
+  speed: number;
+  muted: boolean;
+  onPause: () => void;
+  onSpeed: () => void;
+  speedPending?: boolean; // кооп: мой голос ждёт напарника
+  onMute: () => void;
+  onHelp: () => void;
+}) {
+  return (
+    <header
+      className="flex items-center justify-between gap-2 px-3"
+      style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}
+    >
+      <div className="font-display hidden bg-gradient-to-r from-cyan-300 via-sky-400 to-violet-400 bg-clip-text text-[15px] font-black tracking-wide text-transparent sm:block">
+        AngryBalls
+      </div>
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <Chip icon={<Flag size={13} className="shrink-0 text-amber-300" />} value={g.wave} />
+        <Chip
+          icon={<Heart size={13} className="shrink-0 text-rose-400" fill="currentColor" />}
+          value={g.lives}
+          tone={g.lives <= 5 ? '#fda4af' : undefined}
+        />
+        <Chip icon={<Gem size={13} className="shrink-0 text-cyan-300" />} value={g.essence} />
+        {g.status === 'wave' && (
+          <Chip icon={<Skull size={13} className="shrink-0 text-slate-300" />} value={g.enemiesLeft} />
+        )}
+      </div>
+      <div className="flex items-center gap-1.5">
         <IconBtn onClick={onPause} title={paused ? 'Продолжить' : 'Пауза'}>
           {paused ? <Play size={15} /> : <Pause size={15} />}
         </IconBtn>

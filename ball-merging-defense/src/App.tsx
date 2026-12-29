@@ -32,7 +32,7 @@ import {
 } from './firebase';
 import { createCloudProfile, flushCloudSave, loadCloudMeta, scheduleCloudSave } from './services/playProfile';
 import { GameStage } from './components/GameStage';
-import { Header, Controls, DeckBar, DeckInfoPopup, RemoteDeck } from './components/Hud';
+import { Header, Controls, DeckBar, DeckInfoPopup, RemoteDeck, StageActions } from './components/Hud';
 import { HelpOverlay, GameOverOverlay } from './components/Overlays';
 import { BossRoulette } from './components/BossRoulette';
 import { MainMenu } from './components/MainMenu';
@@ -525,14 +525,6 @@ export default function App() {
         <>
           <Header
             g={g}
-            onUseAbility={() => {
-              initAudio();
-              g.useAbility();
-            }}
-            onOpenGift={() => {
-              initAudio();
-              g.openGift();
-            }}
             paused={paused}
             speed={speed}
             speedPending={coopOn && speedVote !== null && speedVote !== speed}
@@ -594,6 +586,18 @@ export default function App() {
               onAccumChain={(cells) => {
                 initAudio();
                 g.mergeChain(cells);
+              }}
+            />
+            <StageActions
+              g={g}
+              top={coopOn ? '50%' : 6}
+              onUseAbility={() => {
+                initAudio();
+                g.useAbility();
+              }}
+              onOpenGift={() => {
+                initAudio();
+                g.openGift();
               }}
             />
             {paused && playing && (
