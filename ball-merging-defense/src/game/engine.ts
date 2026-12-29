@@ -1308,9 +1308,11 @@ export class Engine {
     sfx.buy();
   }
 
-  // Шарик, который можно сливать (ловушки-переключатели не сливаются)
+  // Шарик, который можно сливать сам собой и проведением пальцем.
+  // Ловушки-переключатели не сливаются. Шипастый тоже не участвует: иначе он становится
+  // «воронкой», в которую стекаются все соседи (ручное слияние парой по-прежнему с любым).
   absorbable(o: OrbState): boolean {
-    return o.type !== 'trigger' && o.type !== 'swap';
+    return o.type !== 'trigger' && o.type !== 'swap' && o.type !== 'spiky';
   }
 
   // Слить шарик from в шарик into: заряд складывается; во время способности складывается и множитель
@@ -1345,7 +1347,7 @@ export class Engine {
         if (n < i) continue; // каждую пару смотрим один раз
         const B = this.grid[n];
         if (!B || this.popQueued.has(n) || !this.absorbable(B)) continue;
-        if (A.type !== B.type && A.type !== 'spiky' && B.type !== 'spiky') continue;
+        if (A.type !== B.type) continue;
         const score = (A.burst ?? 1) + (B.burst ?? 1);
         if (!best || score > best.score) {
           // заряд остаётся на том, у кого множитель больше (так он растёт, как снежный ком)
@@ -1366,7 +1368,7 @@ export class Engine {
       const A = this.grid[a];
       const B = this.grid[last];
       if (!A || !B || !this.absorbable(A) || !this.absorbable(B)) continue;
-      if (A.type !== B.type && A.type !== 'spiky' && B.type !== 'spiky') continue;
+      if (A.type !== B.type) continue;
       this.absorb(a, last);
     }
     this.sel = null;

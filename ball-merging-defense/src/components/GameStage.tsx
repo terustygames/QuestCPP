@@ -2031,7 +2031,7 @@ export function GameStage({
     }
     if (gs.drag) {
       const h = cellAt(p.x, p.y);
-      if ((g.mode === 'combine' || g.mode === 'accumulate') && gs.chain.length > 0) {
+      if (g.mode === 'combine' && gs.chain.length > 0) {
         // цепочка: все обычные шарики на линии — ОДИНОГО типа (тип задаёт
         // первый обычный шарик), шипастый можно вставить в любую цепь;
         // назад по линии — откат конца
@@ -2047,13 +2047,26 @@ export function GameStage({
             const hType = g.grid[h]?.type;
             const matches =
               hType !== undefined &&
-              (g.mode === 'combine' || (hType !== 'trigger' && hType !== 'swap')) &&
               (hType === 'spiky' ||
                 (baseType !== undefined ? hType === baseType : true)) &&
               isAdj(last, h) &&
               !gs.chain.includes(h) &&
               gs.chain.length < COLS * ROWS;
             if (matches) gs.chain.push(h);
+          }
+        }
+        gs.hover = h !== -1 ? h : last;
+      } else if (g.mode === 'accumulate' && gs.chain.length > 0) {
+        // накопление: цепочка только из одинаковых шариков; шипастый и ловушки не сливаются
+        const last = gs.chain[gs.chain.length - 1];
+        const prev = gs.chain[gs.chain.length - 2];
+        const base = g.grid[gs.chain[0]]?.type;
+        const baseOk = base !== undefined && base !== 'spiky' && base !== 'trigger' && base !== 'swap';
+        if (h !== -1 && h !== last) {
+          if (h === prev) {
+            gs.chain.pop();
+          } else if (baseOk && g.grid[h]?.type === base && isAdj(last, h) && !gs.chain.includes(h)) {
+            gs.chain.push(h);
           }
         }
         gs.hover = h !== -1 ? h : last;
