@@ -878,22 +878,55 @@ function hexRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-// ---------- Боссы: свой рисунок, а не плоский круг ----------
-// 1 Громила — рогатый, злое лицо с зубастой пастью
-// 2 Стриж — крылья, узкие светящиеся глаза, полоса скорости
-// 3 Колосс — панцирь с шипами, широкий визор
+// ---------- Боссы: чёрные, с цветным светящимся контуром, шипами и злыми глазами ----------
+// Общий облик: чёрное тело, акцентный цвет на контуре, глазах и шипах.
+// 1 Громила — рога, злые глаза, пасть с клыками
+// 2 Стриж — крылья, узкие глаза, полоса скорости
+// 3 Колосс — толстый панцирь, широкий визор
 // 4 Тень — капюшон, рваный хвост, светящиеся глаза
 interface BossLook { id: number; color: string; dark: string; glow: string }
+const BOSS_BLACK = '#0a0a10';
+const BOSS_BLACK_HI = '#2a2a38';
+
+// ряд шипов вокруг тела; tip — цвет кончиков (акцент)
+function bossSpikes(x: CanvasRenderingContext2D, ex: number, ey: number, R: number, n: number, inner: number, outer: number, halfW: number, color: string, tip: string, phase: number) {
+  x.fillStyle = color;
+  x.strokeStyle = tip;
+  x.lineWidth = 1.6;
+  for (let i = 0; i < n; i++) {
+    const a = phase + (i * Math.PI * 2) / n;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const bx = ex + ca * R * inner;
+    const by = ey + sa * R * inner;
+    const px = -sa * R * halfW;
+    const py = ca * R * halfW;
+    x.beginPath();
+    x.moveTo(bx + px, by + py);
+    x.lineTo(ex + ca * R * outer, ey + sa * R * outer);
+    x.lineTo(bx - px, by - py);
+    x.closePath();
+    x.fill();
+    x.stroke();
+  }
+}
+
 function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: number, def: BossLook, vnow: number, tx: number, ty: number) {
   const R = r * (1 + 0.035 * Math.sin(vnow * 3 + def.id));
-  // аура
-  const aura = x.createRadialGradient(ex, ey, R * 0.8, ex, ey, R * 2.1);
-  aura.addColorStop(0, def.glow + '0.40)');
+  // аура цвета босса
+  const aura = x.createRadialGradient(ex, ey, R * 0.8, ex, ey, R * 2.2);
+  aura.addColorStop(0, def.glow + '0.45)');
   aura.addColorStop(1, def.glow + '0)');
   x.fillStyle = aura;
   x.beginPath();
-  x.arc(ex, ey, R * 2.1, 0, Math.PI * 2);
+  x.arc(ex, ey, R * 2.2, 0, Math.PI * 2);
   x.fill();
+
+  // шипы: у каждого босса свой ряд
+  if (def.id === 1) bossSpikes(x, ex, ey, R, 12, 0.9, 1.42, 0.13, BOSS_BLACK, def.color, 0);
+  else if (def.id === 2) bossSpikes(x, ex, ey, R, 8, 0.92, 1.3, 0.1, BOSS_BLACK, def.color, Math.PI / 8);
+  else if (def.id === 3) bossSpikes(x, ex, ey, R, 8, 0.92, 1.38, 0.17, '#17130a', def.color, 0);
+  else bossSpikes(x, ex, ey, R, 6, 0.9, 1.26, 0.12, BOSS_BLACK, def.color, Math.PI / 6);
 
   // декор позади тела
   if (def.id === 1) {
@@ -901,13 +934,13 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
     for (const sd of [-1, 1]) {
       x.beginPath();
       x.moveTo(ex + sd * R * 0.6, ey - R * 0.45);
-      x.lineTo(ex + sd * R * 1.0, ey - R * 1.25);
+      x.lineTo(ex + sd * R * 1.0, ey - R * 1.3);
       x.lineTo(ex + sd * R * 0.15, ey - R * 0.85);
       x.closePath();
-      x.fillStyle = '#f5e6c8';
+      x.fillStyle = BOSS_BLACK_HI;
       x.fill();
-      x.strokeStyle = def.dark;
-      x.lineWidth = 2;
+      x.strokeStyle = def.color;
+      x.lineWidth = 1.8;
       x.stroke();
     }
   } else if (def.id === 2) {
@@ -916,10 +949,10 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
     x.lineCap = 'round';
     for (let i = 0; i < 3; i++) {
       const off = (i - 1) * R * 0.5;
-      const sx = ex - tx * R * 1.1 - ty * off;
-      const sy = ey - ty * R * 1.1 + tx * off;
+      const sx = ex - tx * R * 1.15 - ty * off;
+      const sy = ey - ty * R * 1.15 + tx * off;
       const len = R * (1.0 + 0.35 * i);
-      x.strokeStyle = def.glow + (0.55 - 0.15 * i).toFixed(2) + ')';
+      x.strokeStyle = def.glow + (0.7 - 0.18 * i).toFixed(2) + ')';
       x.lineWidth = 3 - i * 0.6;
       x.beginPath();
       x.moveTo(sx, sy);
@@ -927,40 +960,26 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
       x.stroke();
     }
     x.restore();
-    // крылья назад-вверх
+    // крылья: чёрные, с акцентным краем
     for (const sd of [-1, 1]) {
       x.beginPath();
       x.moveTo(ex + sd * R * 0.6, ey - R * 0.2);
-      x.lineTo(ex + sd * R * 1.6, ey - R * 1.0);
+      x.lineTo(ex + sd * R * 1.65, ey - R * 1.05);
       x.lineTo(ex + sd * R * 0.9, ey + R * 0.5);
       x.closePath();
-      x.fillStyle = def.color;
+      x.fillStyle = BOSS_BLACK;
       x.fill();
-      x.strokeStyle = def.dark;
-      x.lineWidth = 2;
+      x.strokeStyle = def.color;
+      x.lineWidth = 1.8;
       x.stroke();
     }
   } else if (def.id === 3) {
-    // панцирь: восемь шипов по кругу
-    x.fillStyle = '#e7d3a0';
-    x.strokeStyle = def.dark;
+    // панцирь: контурные пластины
+    x.strokeStyle = def.color;
     x.lineWidth = 1.5;
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      const ca = Math.cos(a);
-      const sa = Math.sin(a);
-      const bx = ex + ca * R * 0.92;
-      const by = ey + sa * R * 0.92;
-      const px = -sa * R * 0.16;
-      const py = ca * R * 0.16;
-      x.beginPath();
-      x.moveTo(bx + px, by + py);
-      x.lineTo(ex + ca * R * 1.36, ey + sa * R * 1.36);
-      x.lineTo(bx - px, by - py);
-      x.closePath();
-      x.fill();
-      x.stroke();
-    }
+    x.beginPath();
+    x.arc(ex, ey, R * 0.96, 0, Math.PI * 2);
+    x.stroke();
   } else {
     // капюшон и рваный хвост
     x.beginPath();
@@ -968,12 +987,12 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
     x.quadraticCurveTo(ex - R * 0.75, ey - R * 1.25, ex, ey - R * 1.5);
     x.quadraticCurveTo(ex + R * 0.75, ey - R * 1.25, ex + R * 0.95, ey + R * 0.2);
     x.closePath();
-    x.fillStyle = def.dark;
+    x.fillStyle = BOSS_BLACK;
     x.fill();
-    x.strokeStyle = def.dark;
-    x.lineWidth = 2;
+    x.strokeStyle = def.color;
+    x.lineWidth = 1.8;
     x.stroke();
-    x.fillStyle = def.dark;
+    x.fillStyle = BOSS_BLACK;
     for (const dx of [-0.55, 0, 0.55]) {
       const tipY = ey + R * (dx === 0 ? 1.7 : 1.45);
       x.beginPath();
@@ -985,44 +1004,58 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
     }
   }
 
-  // тело: объёмный градиент
-  const bg = x.createRadialGradient(ex - R * 0.35, ey - R * 0.4, R * 0.1, ex, ey, R);
-  bg.addColorStop(0, 'rgba(255,255,255,0.9)');
-  bg.addColorStop(0.22, def.color);
-  bg.addColorStop(1, def.dark);
+  // тело: чёрный объёмный градиент с акцентным светящимся контуром
+  const bg = x.createRadialGradient(ex - R * 0.35, ey - R * 0.4, R * 0.05, ex, ey, R);
+  bg.addColorStop(0, BOSS_BLACK_HI);
+  bg.addColorStop(0.55, BOSS_BLACK);
+  bg.addColorStop(1, '#000000');
   x.beginPath();
   x.arc(ex, ey, R, 0, Math.PI * 2);
   x.fillStyle = bg;
   x.fill();
-  x.strokeStyle = def.dark;
+  x.save();
+  x.shadowColor = def.color;
+  x.shadowBlur = 12;
+  x.strokeStyle = def.color;
   x.lineWidth = 2.5;
+  x.stroke();
+  x.restore();
+  // тонкий внутренний акцент
+  x.strokeStyle = def.glow + '0.35)';
+  x.lineWidth = 1.5;
+  x.beginPath();
+  x.arc(ex, ey, R * 0.84, 0, Math.PI * 2);
   x.stroke();
 
   const lx = ex - R * 0.33;
   const rx = ex + R * 0.33;
   const ey0 = ey - R * 0.12;
   if (def.id === 1) {
-    // злые глаза с бровями и зубастая пасть
+    // злые светящиеся глаза с чёрными бровями и клыки
     for (const cx of [lx, rx]) {
-      x.fillStyle = '#ffffff';
+      x.save();
+      x.shadowColor = def.color;
+      x.shadowBlur = 10;
+      x.fillStyle = def.color;
       x.beginPath();
-      x.arc(cx, ey0, R * 0.2, 0, Math.PI * 2);
+      x.ellipse(cx, ey0, R * 0.2, R * 0.15, 0, 0, Math.PI * 2);
       x.fill();
-      x.fillStyle = '#111827';
+      x.restore();
+      x.fillStyle = '#000000';
       x.beginPath();
-      x.arc(cx, ey0 + R * 0.04, R * 0.1, 0, Math.PI * 2);
+      x.ellipse(cx, ey0 + R * 0.02, R * 0.05, R * 0.11, 0, 0, Math.PI * 2);
       x.fill();
     }
-    x.strokeStyle = '#1a0606';
-    x.lineWidth = 3;
+    x.strokeStyle = '#000000';
+    x.lineWidth = 3.5;
     x.lineCap = 'round';
     x.beginPath();
-    x.moveTo(lx - R * 0.26, ey - R * 0.44);
-    x.lineTo(lx + R * 0.22, ey - R * 0.3);
-    x.moveTo(rx + R * 0.26, ey - R * 0.44);
-    x.lineTo(rx - R * 0.22, ey - R * 0.3);
+    x.moveTo(lx - R * 0.28, ey - R * 0.46);
+    x.lineTo(lx + R * 0.24, ey - R * 0.28);
+    x.moveTo(rx + R * 0.28, ey - R * 0.46);
+    x.lineTo(rx - R * 0.24, ey - R * 0.28);
     x.stroke();
-    x.fillStyle = '#1a0606';
+    x.fillStyle = '#000000';
     x.beginPath();
     x.moveTo(ex - R * 0.36, ey + R * 0.26);
     x.lineTo(ex + R * 0.36, ey + R * 0.26);
@@ -1036,7 +1069,7 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
       x.beginPath();
       x.moveTo(ex + k * R - R * 0.07, ey + R * 0.27);
       x.lineTo(ex + k * R + R * 0.07, ey + R * 0.27);
-      x.lineTo(ex + k * R, ey + R * 0.38);
+      x.lineTo(ex + k * R, ey + R * 0.39);
       x.closePath();
       x.fill();
     }
@@ -1045,18 +1078,18 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
     for (const cx of [lx, rx]) {
       x.save();
       x.shadowColor = def.color;
-      x.shadowBlur = 8;
-      x.fillStyle = '#ffffff';
+      x.shadowBlur = 10;
+      x.fillStyle = def.color;
       x.beginPath();
-      x.ellipse(cx, ey0, R * 0.2, R * 0.13, 0, 0, Math.PI * 2);
+      x.ellipse(cx, ey0, R * 0.2, R * 0.12, 0, 0, Math.PI * 2);
       x.fill();
       x.restore();
-      x.fillStyle = '#0b1220';
+      x.fillStyle = '#000000';
       x.beginPath();
-      x.arc(cx + R * 0.05, ey0 + R * 0.02, R * 0.08, 0, Math.PI * 2);
+      x.ellipse(cx + R * 0.04, ey0, R * 0.05, R * 0.1, 0, 0, Math.PI * 2);
       x.fill();
     }
-    x.strokeStyle = '#0b1220';
+    x.strokeStyle = def.color;
     x.lineWidth = 2.2;
     x.lineCap = 'round';
     x.beginPath();
@@ -1064,21 +1097,21 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
     x.stroke();
   } else if (def.id === 3) {
     // широкий визор с горящей полосой
-    x.fillStyle = '#1a1205';
-    x.fillRect(ex - R * 0.62, ey - R * 0.2, R * 1.24, R * 0.3);
+    x.fillStyle = '#000000';
+    x.fillRect(ex - R * 0.66, ey - R * 0.2, R * 1.32, R * 0.3);
     x.save();
     x.shadowColor = def.color;
-    x.shadowBlur = 10;
+    x.shadowBlur = 12;
     x.fillStyle = def.color;
-    x.fillRect(ex - R * 0.5, ey - R * 0.09, R * 1.0, R * 0.08);
+    x.fillRect(ex - R * 0.54, ey - R * 0.09, R * 1.08, R * 0.08);
     x.restore();
   } else {
     // светящиеся глаза под капюшоном
     for (const cx of [lx, rx]) {
       x.save();
       x.shadowColor = def.color;
-      x.shadowBlur = 10;
-      x.fillStyle = '#f5f3ff';
+      x.shadowBlur = 12;
+      x.fillStyle = def.color;
       x.beginPath();
       x.ellipse(cx, ey0, R * 0.17, R * 0.22, 0, 0, Math.PI * 2);
       x.fill();
@@ -1087,9 +1120,9 @@ function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: nu
   }
 
   // блик
-  x.fillStyle = 'rgba(255,255,255,0.5)';
+  x.fillStyle = 'rgba(255,255,255,0.35)';
   x.beginPath();
-  x.ellipse(ex - R * 0.45, ey - R * 0.55, R * 0.16, R * 0.1, -0.6, 0, Math.PI * 2);
+  x.ellipse(ex - R * 0.45, ey - R * 0.55, R * 0.14, R * 0.09, -0.6, 0, Math.PI * 2);
   x.fill();
 }
 
