@@ -179,16 +179,10 @@ export function Inventory({
               />
             ))}
           </div>
-          {selecting ? (
-            <p className="mt-1 text-[12px] font-semibold text-emerald-300/90">
-              Нажимайте шарики ниже: в колоду или из неё. Когда готово, нажмите «Готово».
+          {!selecting && !full && (
+            <p className="mt-1 text-[12px] font-semibold text-amber-300/90">
+              Соберите колоду до {META_CFG.deckSize} шариков, чтобы начать забег.
             </p>
-          ) : (
-            !full && (
-              <p className="mt-1 text-[12px] font-semibold text-amber-300/90">
-                Соберите колоду до {META_CFG.deckSize} шариков, чтобы начать забег.
-              </p>
-            )
           )}
         </section>
 
