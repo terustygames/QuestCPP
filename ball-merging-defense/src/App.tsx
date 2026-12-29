@@ -525,6 +525,14 @@ export default function App() {
         <>
           <Header
             g={g}
+            onUseAbility={() => {
+              initAudio();
+              g.useAbility();
+            }}
+            onOpenGift={() => {
+              initAudio();
+              g.openGift();
+            }}
             paused={paused}
             speed={speed}
             speedPending={coopOn && speedVote !== null && speedVote !== speed}
@@ -631,14 +639,6 @@ export default function App() {
                   g.toggleMode();
                 }}
                 onCallWave={() => g.callWaveNow()}
-                onUseAbility={() => {
-                  initAudio();
-                  g.useAbility();
-                }}
-                onOpenGift={() => {
-                  initAudio();
-                  g.openGift();
-                }}
               />
               {/* колода в самом низу: шесть шариков и уровень улучшения каждого */}
               <DeckBar

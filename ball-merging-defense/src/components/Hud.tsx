@@ -18,6 +18,8 @@ import {
   Square,
   LogOut,
   Gift,
+  GitMerge,
+  Clock,
 } from 'lucide-react';
 import type { Engine } from '../game/engine';
 import { CONFIG, TYPE_INFO, typeStatRows } from '../game/config';
@@ -67,6 +69,8 @@ export function Header({
   speedPending = false,
   onMute,
   onHelp,
+  onUseAbility,
+  onOpenGift,
 }: {
   g: Engine;
   paused: boolean;
@@ -77,7 +81,11 @@ export function Header({
   speedPending?: boolean; // кооп: мой голос ждёт напарника
   onMute: () => void;
   onHelp: () => void;
+  onUseAbility: () => void;
+  onOpenGift: () => void;
 }) {
+  const abilityOn = g.abilityUntil !== null;
+  const secLeft = abilityOn ? Math.max(0, Math.ceil((g.abilityUntil as number) - g.now)) : 0;
   return (
     <header
       className="flex items-center justify-between gap-2 px-3"
@@ -99,6 +107,43 @@ export function Header({
         )}
       </div>
       <div className="flex items-center gap-1.5">
+        {(g.abilityCharges > 0 || abilityOn) && (
+          <button
+            onClick={onUseAbility}
+            disabled={abilityOn}
+            title="Авто-накопление: 10 секунд шарики сливаются сами"
+            aria-label="Авто-накопление"
+            className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition active:scale-90 disabled:opacity-100 ${
+              abilityOn
+                ? 'border-amber-300 bg-amber-400/30 text-amber-100'
+                : 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+            }`}
+          >
+            <GitMerge size={17} />
+            <span className="absolute -bottom-1 -right-1 flex items-center gap-px rounded bg-slate-950 px-0.5 text-[8px] font-extrabold leading-tight text-amber-200 ring-1 ring-amber-400/60">
+              <Clock size={7} />
+              {abilityOn ? `${secLeft}с` : '10с'}
+            </span>
+            {!abilityOn && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold leading-none text-slate-950">
+                {g.abilityCharges}
+              </span>
+            )}
+          </button>
+        )}
+        {g.giftCharges > 0 && (
+          <button
+            onClick={onOpenGift}
+            title="Открыть подарок: эссенция, жизнь или способность"
+            aria-label="Открыть подарок"
+            className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-pink-400/60 bg-pink-500/20 text-pink-200 transition active:scale-90"
+          >
+            <Gift size={16} />
+            <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-pink-400 px-1 text-[10px] font-extrabold leading-none text-slate-950">
+              {g.giftCharges}
+            </span>
+          </button>
+        )}
         <IconBtn onClick={onPause} title={paused ? 'Продолжить' : 'Пауза'}>
           {paused ? <Play size={15} /> : <Pause size={15} />}
         </IconBtn>
@@ -334,16 +379,12 @@ export function DeckInfoPopup({
 export function Controls({
   g,
   onToggleMode,
-  onUseAbility,
-  onOpenGift,
   onCallWave,
   coop = false,
   onLeave,
 }: {
   g: Engine;
   onToggleMode: () => void;
-  onUseAbility: () => void;
-  onOpenGift: () => void;
   onCallWave: () => void;
   coop?: boolean; // в кооперативе волну запускает готовность обоих, кнопки нет
   onLeave?: () => void; // кооператив: выход из матча (с подтверждением)
@@ -351,47 +392,7 @@ export function Controls({
   const accum = g.mode === 'accumulate';
   // способность «Накопление» (10 секунд): пока действует, режим не меняется
   const abilityOn = g.abilityUntil !== null;
-  const secLeft = abilityOn ? Math.max(0, Math.ceil((g.abilityUntil as number) - g.now)) : 0;
   return (
-    <>
-    {(g.abilityCharges > 0 || abilityOn || g.giftCharges > 0) && (
-      <div className="flex flex-col items-center gap-1.5 px-3 pt-2">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {(g.abilityCharges > 0 || abilityOn) && (
-            <button
-              onClick={onUseAbility}
-              disabled={abilityOn}
-              aria-label="Авто-накопление"
-              title="Авто-накопление: 10 секунд шарики сливаются сами"
-              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-amber-400/60 bg-amber-500/20 px-3 text-[13px] font-bold text-amber-200 transition-all active:scale-[0.96] disabled:opacity-90"
-            >
-              <Layers size={16} />
-              <span className="whitespace-nowrap">
-                {abilityOn ? `Авто-накопление: ${secLeft} с` : `Авто-накопление ×${g.abilityCharges}`}
-              </span>
-            </button>
-          )}
-          {g.giftCharges > 0 && (
-            <button
-              onClick={onOpenGift}
-              aria-label="Открыть подарок"
-              title="Открыть подарок: эссенция, жизнь или способность"
-              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-pink-400/60 bg-pink-500/20 px-3 text-[13px] font-bold text-pink-200 transition-all active:scale-[0.96]"
-            >
-              <Gift size={16} />
-              <span className="whitespace-nowrap">Подарок ×{g.giftCharges}</span>
-            </button>
-          )}
-        </div>
-        {(g.abilityCharges > 0 || abilityOn) && (
-          <p className="text-center text-[12px] leading-snug text-amber-200/80">
-            {abilityOn
-              ? 'Шарики сливаются сами, в конце выпустят залп'
-              : 'Нажмите: 10 секунд шарики сливаются сами и копят урон, в конце выпускают залп'}
-          </p>
-        )}
-      </div>
-    )}
     <div
       className="flex items-stretch gap-2 px-3"
       style={{
@@ -448,6 +449,5 @@ export function Controls({
         </button>
       )}
     </div>
-    </>
   );
 }
