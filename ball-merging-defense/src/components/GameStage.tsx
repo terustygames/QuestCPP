@@ -878,6 +878,155 @@ function hexRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
+// ---------- Боссы: свой рисунок, а не плоский круг ----------
+// Громила — тяжёлый, рогатый, злое лицо с зубами. Стриж — быстрый, крылья и полоса скорости.
+interface BossLook { id: number; color: string; dark: string; glow: string }
+function drawBossBody(x: CanvasRenderingContext2D, ex: number, ey: number, r: number, def: BossLook, vnow: number, tx: number, ty: number) {
+  const R = r * (1 + 0.035 * Math.sin(vnow * 3 + def.id));
+  // аура
+  const aura = x.createRadialGradient(ex, ey, R * 0.8, ex, ey, R * 2.1);
+  aura.addColorStop(0, def.glow + '0.40)');
+  aura.addColorStop(1, def.glow + '0)');
+  x.fillStyle = aura;
+  x.beginPath();
+  x.arc(ex, ey, R * 2.1, 0, Math.PI * 2);
+  x.fill();
+
+  if (def.id === 2) {
+    // полоса скорости позади (против направления движения)
+    x.save();
+    x.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const off = (i - 1) * R * 0.5;
+      const sx = ex - tx * R * 1.1 - ty * off;
+      const sy = ey - ty * R * 1.1 + tx * off;
+      const len = R * (1.0 + 0.35 * i);
+      x.strokeStyle = def.glow + (0.55 - 0.15 * i).toFixed(2) + ')';
+      x.lineWidth = 3 - i * 0.6;
+      x.beginPath();
+      x.moveTo(sx, sy);
+      x.lineTo(sx - tx * len, sy - ty * len);
+      x.stroke();
+    }
+    x.restore();
+    // крылья назад-вверх
+    for (const sd of [-1, 1]) {
+      x.beginPath();
+      x.moveTo(ex + sd * R * 0.6, ey - R * 0.2);
+      x.lineTo(ex + sd * R * 1.6, ey - R * 1.0);
+      x.lineTo(ex + sd * R * 0.9, ey + R * 0.5);
+      x.closePath();
+      x.fillStyle = def.color;
+      x.fill();
+      x.strokeStyle = def.dark;
+      x.lineWidth = 2;
+      x.stroke();
+    }
+  } else {
+    // рога вверх-наружу
+    for (const sd of [-1, 1]) {
+      x.beginPath();
+      x.moveTo(ex + sd * R * 0.6, ey - R * 0.45);
+      x.lineTo(ex + sd * R * 1.0, ey - R * 1.25);
+      x.lineTo(ex + sd * R * 0.15, ey - R * 0.85);
+      x.closePath();
+      x.fillStyle = '#f5e6c8';
+      x.fill();
+      x.strokeStyle = def.dark;
+      x.lineWidth = 2;
+      x.stroke();
+    }
+  }
+
+  // тело: объёмный градиент
+  const bg = x.createRadialGradient(ex - R * 0.35, ey - R * 0.4, R * 0.1, ex, ey, R);
+  bg.addColorStop(0, 'rgba(255,255,255,0.9)');
+  bg.addColorStop(0.22, def.color);
+  bg.addColorStop(1, def.dark);
+  x.beginPath();
+  x.arc(ex, ey, R, 0, Math.PI * 2);
+  x.fillStyle = bg;
+  x.fill();
+  x.strokeStyle = def.dark;
+  x.lineWidth = 2.5;
+  x.stroke();
+
+  // глаза
+  const lx = ex - R * 0.33;
+  const rx = ex + R * 0.33;
+  const ey0 = ey - R * 0.12;
+  if (def.id === 2) {
+    // узкие светящиеся глаза
+    for (const cx of [lx, rx]) {
+      x.save();
+      x.shadowColor = def.color;
+      x.shadowBlur = 8;
+      x.fillStyle = '#ffffff';
+      x.beginPath();
+      x.ellipse(cx, ey0, R * 0.2, R * 0.13, 0, 0, Math.PI * 2);
+      x.fill();
+      x.restore();
+      x.fillStyle = '#0b1220';
+      x.beginPath();
+      x.arc(cx + R * 0.05, ey0 + R * 0.02, R * 0.08, 0, Math.PI * 2);
+      x.fill();
+    }
+    // ухмылка
+    x.strokeStyle = '#0b1220';
+    x.lineWidth = 2.2;
+    x.lineCap = 'round';
+    x.beginPath();
+    x.arc(ex, ey + R * 0.12, R * 0.26, Math.PI * 0.15, Math.PI * 0.85);
+    x.stroke();
+  } else {
+    // злые глаза с бровями
+    for (const cx of [lx, rx]) {
+      x.fillStyle = '#ffffff';
+      x.beginPath();
+      x.arc(cx, ey0, R * 0.2, 0, Math.PI * 2);
+      x.fill();
+      x.fillStyle = '#111827';
+      x.beginPath();
+      x.arc(cx, ey0 + R * 0.04, R * 0.1, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.strokeStyle = '#1a0606';
+    x.lineWidth = 3;
+    x.lineCap = 'round';
+    x.beginPath();
+    x.moveTo(lx - R * 0.26, ey - R * 0.44);
+    x.lineTo(lx + R * 0.22, ey - R * 0.3);
+    x.moveTo(rx + R * 0.26, ey - R * 0.44);
+    x.lineTo(rx - R * 0.22, ey - R * 0.3);
+    x.stroke();
+    // зубастая пасть
+    x.fillStyle = '#1a0606';
+    x.beginPath();
+    x.moveTo(ex - R * 0.36, ey + R * 0.26);
+    x.lineTo(ex + R * 0.36, ey + R * 0.26);
+    x.lineTo(ex + R * 0.24, ey + R * 0.46);
+    x.lineTo(ex, ey + R * 0.3);
+    x.lineTo(ex - R * 0.24, ey + R * 0.46);
+    x.closePath();
+    x.fill();
+    x.fillStyle = '#f8fafc';
+    for (const tx2 of [-0.2, 0.0, 0.2]) {
+      x.beginPath();
+      x.moveTo(ex + tx2 * R - R * 0.07, ey + R * 0.27);
+      x.lineTo(ex + tx2 * R + R * 0.07, ey + R * 0.27);
+      x.lineTo(ex + tx2 * R, ey + R * 0.38);
+      x.closePath();
+      x.fill();
+    }
+  }
+
+  // блик
+  x.fillStyle = 'rgba(255,255,255,0.5)';
+  x.beginPath();
+  x.ellipse(ex - R * 0.45, ey - R * 0.55, R * 0.16, R * 0.1, -0.6, 0, Math.PI * 2);
+  x.fill();
+}
+
 // Анимация слияния: A перетекает в B (ease-in), затем A гаснет, B раздувается, цвет переходит
 function drawMergeFx(x: CanvasRenderingContext2D, g: Engine, _vnow: number) {
   const f = g.mergeFx;
@@ -1011,6 +1160,9 @@ function drawEnemies(x: CanvasRenderingContext2D, g: Engine, vnow: number) {
     // заряжающийся моб: серый → сиреневый по мере зарядки; полностью заряжен — светится
     const charge = e.chargeT > 0 ? g.chargeLevel(e) : 0;
     const tint = e.chargeT > 0 ? chargeTint(charge) : null;
+    if (def) {
+      drawBossBody(x, ex, ey, r, def, vnow, pos.tx, pos.ty);
+    } else {
     x.fillStyle = look ? look.dark : tint ? tint.dark : '#2b3548';
     if (charge >= 1) {
       x.save();
@@ -1031,6 +1183,8 @@ function drawEnemies(x: CanvasRenderingContext2D, g: Engine, vnow: number) {
       x.beginPath();
       x.arc(ex, ey, r + 3, 0, Math.PI * 2);
       x.stroke();
+    }
+
     }
 
     // резонанс: помеченный враг обведён пунктиром
