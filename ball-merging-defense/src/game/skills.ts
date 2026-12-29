@@ -104,8 +104,8 @@ export const ROOT_SUFFIX = 'root';
 export const rootId = (t: OrbType) => `${t}:${ROOT_SUFFIX}`;
 
 // Очки прокачки (ОП): первый узел стоит OP_FIRST, каждый следующий — на OP_STEP дороже.
-export const OP_FIRST = 200;
-export const OP_STEP = 100;
+export const OP_FIRST = 10; // было 200: первый узел ~20 волн на шарик, а не сотни
+export const OP_STEP = 5; // было 100
 
 // Очки прокачки, которые стоит следующий узел дерева, если уже открыто opened узлов.
 export function nextNodePoints(opened: number): number {
