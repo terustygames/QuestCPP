@@ -31,6 +31,7 @@ import {
   pathPoint,
   TYPE_INFO,
   accumMul,
+  burstMul,
   gasRadius,
   MINI_DEF,
   type BossId,
@@ -1530,7 +1531,10 @@ function drawScene(
       uText(x, 'fill', label, c.x + 11 + bw / 2, c.y - 32);
       // накопление: сколько процентов урона даёт заряд этого шарика
       if (g.mode === 'accumulate') {
-        const pctLabel = `+${Math.round((accumMul(o.level) - 1) * 100)}%`;
+        const pctLabel =
+          o.burst && o.burst > 1
+            ? `x${Math.round(burstMul(o.burst))}`
+            : `+${Math.round((accumMul(o.level) - 1) * 100)}%`;
         x.font = '800 12px Manrope, system-ui, sans-serif';
         x.textAlign = 'center';
         x.textBaseline = 'middle';
@@ -1799,6 +1803,7 @@ export function GameStage({
   onEmptyTap,
   onDragPair,
   onChainFire,
+  onAccumChain,
   remote = null,
   frozen = false,
 }: {
@@ -1810,6 +1815,7 @@ export function GameStage({
   onEmptyTap: (i: number) => void;
   onDragPair: (a: number, b: number) => void;
   onChainFire: (cells: number[]) => void;
+  onAccumChain: (cells: number[]) => void; // накопление: проведи пальцем — слить в один
   // кооператив: поле напарника (вверху, только просмотр)
   remote?: Engine | null;
   // поле напарника замерло (игрок вышел из матча)
@@ -1905,7 +1911,7 @@ export function GameStage({
             lpProgress: 0,
             dragFrom: gs.cell,
             dragHover: gs.hover,
-            dragChain: g.mode === 'combine' ? gs.chain : [],
+            dragChain: gs.chain,
             placeHover: -1,
           };
         } else if (gs.drag && !gs.moved) {
@@ -2007,7 +2013,7 @@ export function GameStage({
     };
     // Тап по соседу уже выбранного — немедленное действие (быстрый отклик)
     // Тап по соседу уже выбранного — немедленное действие (быстрый отклик)
-    if (hasOrb && g.sel !== null && g.sel !== i && isAdj(g.sel, i)) {
+    if (g.mode === 'combine' && hasOrb && g.sel !== null && g.sel !== i && isAdj(g.sel, i)) {
       onCellTap(i);
       gesture.current = null;
       return;
@@ -2025,7 +2031,7 @@ export function GameStage({
     }
     if (gs.drag) {
       const h = cellAt(p.x, p.y);
-      if (g.mode === 'combine' && gs.chain.length > 0) {
+      if ((g.mode === 'combine' || g.mode === 'accumulate') && gs.chain.length > 0) {
         // цепочка: все обычные шарики на линии — ОДИНОГО типа (тип задаёт
         // первый обычный шарик), шипастый можно вставить в любую цепь;
         // назад по линии — откат конца
@@ -2041,6 +2047,7 @@ export function GameStage({
             const hType = g.grid[h]?.type;
             const matches =
               hType !== undefined &&
+              (g.mode === 'combine' || (hType !== 'trigger' && hType !== 'swap')) &&
               (hType === 'spiky' ||
                 (baseType !== undefined ? hType === baseType : true)) &&
               isAdj(last, h) &&
@@ -2083,7 +2090,12 @@ export function GameStage({
       }
       // накопление: только тап (слияние — два нажатия подряд, см. clickCell в движке)
       if (g.mode === 'accumulate') {
-        if (tap) onCellTap(i);
+        // проведи пальцем по одинаковым соседям — все сольются в последний
+        if (gs.chain.length >= 2) {
+          onAccumChain(gs.chain);
+          return;
+        }
+        if (tap) onCellTap(i); // тап: выбор и слияние двух нажатий
         return;
       }
       if (gs.moved && gs.hover !== -1) {

@@ -583,6 +583,10 @@ export default function App() {
                 initAudio();
                 if (g.mode === 'combine') g.fireChain(cells);
               }}
+              onAccumChain={(cells) => {
+                initAudio();
+                g.mergeChain(cells);
+              }}
             />
             {paused && playing && (
               <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#04060d]/50">
@@ -627,6 +631,14 @@ export default function App() {
                   g.toggleMode();
                 }}
                 onCallWave={() => g.callWaveNow()}
+                onUseAbility={() => {
+                  initAudio();
+                  g.useAbility();
+                }}
+                onOpenGift={() => {
+                  initAudio();
+                  g.openGift();
+                }}
               />
               {/* колода в самом низу: шесть шариков и уровень улучшения каждого */}
               <DeckBar

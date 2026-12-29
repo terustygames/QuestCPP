@@ -361,6 +361,12 @@ export const CONFIG = {
   sellBase: 5, // возврат за продажу (+3 за каждый уровень заряда)
 
   autoFillInterval: 2.0, // период автоматического заполнения пустых клеток (сек)
+  abilityDuration: 10, // способность «Накопление»: сколько секунд длится
+  abilityDropChance: 0.1, // шанс, что моб уронит способность
+  giftDropChance: 0.05, // шанс, что моб уронит подарок (5% — моё решение, не подтверждено)
+  abilityMergeInterval: 0.3, // во время способности соседние одинаковые шарики сливаются раз в эту паузу
+  abilityFillInterval: 1.0, // во время способности новые шарики падают в пустые клетки чаще
+  burstCap: 50, // потолок множителя у шариков, слитых способностью
   upgradeCost: 100, // стоимость одного улучшения типа (зажим шарика на поле)
 
   deckSize: 6, // шариков в колоде забега (колода собирается в инвентаре)
@@ -488,6 +494,13 @@ export function gasRadius(c: { age: number; rMax: number }): number {
 // Множитель урона залпа заряженного шарика (только для заряда 2 и выше)
 export function accumMul(level: number): number {
   return level >= 2 ? 1 + level * CONFIG.accumDmgPerLevel : 1;
+}
+
+// Множитель шарика, слитого способностью: каждое слияние удваивает, потолок burstCap (50x).
+// units — сколько базовых шариков слито в этот (1 = не сливали).
+export function burstMul(units: number | undefined): number {
+  const n = units ?? 1;
+  return n <= 1 ? 1 : Math.min(CONFIG.burstCap, 2 ** (n - 1));
 }
 
 // ---------- Характеристики типов по уровням ----------

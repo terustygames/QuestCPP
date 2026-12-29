@@ -17,6 +17,7 @@ import {
   Zap,
   Square,
   LogOut,
+  Gift,
 } from 'lucide-react';
 import type { Engine } from '../game/engine';
 import { CONFIG, TYPE_INFO, typeStatRows } from '../game/config';
@@ -333,17 +334,24 @@ export function DeckInfoPopup({
 export function Controls({
   g,
   onToggleMode,
+  onUseAbility,
+  onOpenGift,
   onCallWave,
   coop = false,
   onLeave,
 }: {
   g: Engine;
   onToggleMode: () => void;
+  onUseAbility: () => void;
+  onOpenGift: () => void;
   onCallWave: () => void;
   coop?: boolean; // в кооперативе волну запускает готовность обоих, кнопки нет
   onLeave?: () => void; // кооператив: выход из матча (с подтверждением)
 }) {
   const accum = g.mode === 'accumulate';
+  // способность «Накопление» (10 секунд): пока действует, режим не меняется
+  const abilityOn = g.abilityUntil !== null;
+  const secLeft = abilityOn ? Math.max(0, Math.ceil((g.abilityUntil as number) - g.now)) : 0;
   return (
     <div
       className="flex items-stretch gap-2 px-3"
@@ -354,6 +362,7 @@ export function Controls({
     >
       <button
         onClick={onToggleMode}
+        disabled={abilityOn}
         data-mode-toggle
         aria-label="Сменить режим"
         className={`flex min-h-[54px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border px-1.5 text-[13px] font-bold transition-all active:scale-[0.96] sm:text-[15px] ${
@@ -365,6 +374,29 @@ export function Controls({
         {accum ? <Layers size={18} /> : <Combine size={18} />}
         <span className="whitespace-nowrap">{accum ? 'Накопление' : 'Совмещение'}</span>
       </button>
+
+      {(g.abilityCharges > 0 || abilityOn) && (
+        <button
+          onClick={onUseAbility}
+          disabled={abilityOn}
+          aria-label="Способность накопление"
+          className="flex min-h-[54px] flex-none items-center justify-center gap-1 rounded-2xl border border-amber-400/60 bg-amber-500/20 px-3 text-[13px] font-bold text-amber-200 transition-all active:scale-[0.96] disabled:opacity-90"
+        >
+          <Zap size={16} />
+          <span className="whitespace-nowrap">{abilityOn ? `${secLeft} с` : `×${g.abilityCharges}`}</span>
+        </button>
+      )}
+
+      {g.giftCharges > 0 && (
+        <button
+          onClick={onOpenGift}
+          aria-label="Открыть подарок"
+          className="flex min-h-[54px] flex-none items-center justify-center gap-1 rounded-2xl border border-pink-400/60 bg-pink-500/20 px-3 text-[13px] font-bold text-pink-200 transition-all active:scale-[0.96]"
+        >
+          <Gift size={16} />
+          <span className="whitespace-nowrap">×{g.giftCharges}</span>
+        </button>
+      )}
 
       {g.autoLine && g.mode === 'combine' && (
         <button

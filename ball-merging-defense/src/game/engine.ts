@@ -14,6 +14,7 @@ import {
   CONFIG,
   CELL,
   GAP,
+  GRID_Y,
   COLS,
   ROWS,
   LEAK_AT,
@@ -22,6 +23,7 @@ import {
   STAGE_W,
   STAGE_H,
   accumMul,
+  burstMul,
   isAdj,
   cellC,
   pathPoint,
@@ -83,6 +85,7 @@ export interface OrbState {
   fallPx?: number; // на сколько пикселей шарик ещё летит сверху (падение в клетку)
   fallT0?: number; // когда начал падать
   fallDur?: number; // длительность падения, с
+  burst?: number; // сколько базовых шариков слито способностью (множитель до 50x)
 }
 
 export interface EnemyState {
@@ -279,6 +282,10 @@ export class Engine {
   popQueued = new Set<number>();
   settleDirty = false; // после удаления шарика колонки нужно уплотнить
   pendingFx: { at: number; fn: () => void }[] = []; // вспышки и звуки, которые срабатывают при касании клетки
+  abilityCharges = 0; // способности с мобов: каждая даёт 10 секунд накопления
+  giftCharges = 0; // подарки с мобов: открываются кнопкой
+  abilityUntil: number | null = null; // до какого времени действует способность (null — не действует)
+  nextAbilityMerge = 0;
   chainCount = 0;
   // Авто-линия: id шариков последней проведённой линии. Линия стреляет сама,
   // когда её шарики перезарядились; новая линия заменяет старую.
@@ -510,6 +517,9 @@ export class Engine {
     this.bengalSparks = [];
     this.mergeFx = null;
     this.pendingFx = [];
+    this.abilityCharges = 0;
+    this.giftCharges = 0;
+    this.abilityUntil = null;
     this.refillField();
   }
 
@@ -1071,6 +1081,7 @@ export class Engine {
       return;
     }
     B.level += A.level;
+    if (this.abilityUntil !== null) B.burst = (A.burst ?? 1) + (B.burst ?? 1);
     B.pulse = this.now;
     this.grid[a] = null;
     this.settleDirty = true;
@@ -1255,8 +1266,114 @@ export class Engine {
     }
   }
 
-  // Переключение режима. Возврат в совмещение = ДЕТОНАЦИЯ всех заряженных.
+  // ---------- Способность «Накопление» и подарки ----------
+
+  // Включить способность: 10 секунд режим накопления, соседние одинаковые шарики сливаются сами
+  useAbility() {
+    if (this.abilityCharges <= 0 || this.abilityUntil !== null || this.status === 'gameover') return;
+    this.abilityCharges--;
+    this.abilityUntil = this.now + CONFIG.abilityDuration;
+    this.nextAbilityMerge = this.now;
+    this.mode = 'accumulate';
+    this.sel = null;
+    this.textP(STAGE_W / 2, GRID_Y - 14, 'Накопление', '#fde68a');
+    sfx.modeOn();
+  }
+
+  // Конец способности: режим снова совмещение, все накопленные шарики выпускают снаряды разом
+  endAbility() {
+    this.abilityUntil = null;
+    this.mode = 'combine';
+    this.sel = null;
+    this.detonateCharged(0);
+  }
+
+  // Открыть подарок: эссенция, жизнь или способность
+  openGift() {
+    if (this.giftCharges <= 0 || this.status === 'gameover') return;
+    this.giftCharges--;
+    const r = Math.random();
+    const cx = STAGE_W / 2;
+    const cy = GRID_Y - 14;
+    if (r < 0.5) {
+      this.essence += 60;
+      this.textP(cx, cy, '+60 эссенции', '#7dd3fc');
+    } else if (r < 0.75) {
+      this.lives += 1;
+      this.textP(cx, cy, '+1 жизнь', '#86efac');
+    } else {
+      this.abilityCharges += 1;
+      this.textP(cx, cy, 'Способность', '#fde68a');
+    }
+    sfx.buy();
+  }
+
+  // Шарик, который можно сливать (ловушки-переключатели не сливаются)
+  absorbable(o: OrbState): boolean {
+    return o.type !== 'trigger' && o.type !== 'swap';
+  }
+
+  // Слить шарик from в шарик into: заряд складывается; во время способности складывается и множитель
+  absorb(from: number, into: number) {
+    const F = this.grid[from];
+    const I = this.grid[into];
+    if (!F || !I) return;
+    I.level = Math.min(CONFIG.maxLevel, I.level + F.level);
+    if (this.abilityUntil !== null) I.burst = (F.burst ?? 1) + (I.burst ?? 1);
+    I.pulse = this.now;
+    this.grid[from] = null;
+    this.settleDirty = true;
+    this.popQueued.delete(from);
+    if (this.sel === from) this.sel = null;
+    const ca = cellC(from);
+    const cb = cellC(into);
+    this.mergeFx = {
+      ax: ca.x, ay: ca.y, bx: cb.x, by: cb.y,
+      typeA: F.type, typeB: I.type,
+      t0: this.now, dur: MERGE_DUR, popped: false,
+    };
+    sfx.merge();
+  }
+
+  // Во время способности: сливается самая сильная пара соседних одинаковых шариков
+  autoMergeTick() {
+    let best: { from: number; into: number; score: number } | null = null;
+    for (let i = 0; i < this.grid.length; i++) {
+      const A = this.grid[i];
+      if (!A || this.popQueued.has(i) || !this.absorbable(A)) continue;
+      for (const n of neighbors4(i)) {
+        if (n < i) continue; // каждую пару смотрим один раз
+        const B = this.grid[n];
+        if (!B || this.popQueued.has(n) || !this.absorbable(B)) continue;
+        if (A.type !== B.type && A.type !== 'spiky' && B.type !== 'spiky') continue;
+        const score = (A.burst ?? 1) + (B.burst ?? 1);
+        if (!best || score > best.score) {
+          // заряд остаётся на том, у кого множитель больше (так он растёт, как снежный ком)
+          const aKeeps = (A.burst ?? 1) >= (B.burst ?? 1);
+          best = aKeeps ? { from: n, into: i, score } : { from: i, into: n, score };
+        }
+      }
+    }
+    if (best) this.absorb(best.from, best.into);
+  }
+
+  // Проведи пальцем по одинаковым соседям (режим накопления): все сливаются в последний шарик
+  mergeChain(cells: number[]) {
+    if (this.mode !== 'accumulate' || cells.length < 2) return;
+    const last = cells[cells.length - 1];
+    for (let k = 0; k < cells.length - 1; k++) {
+      const a = cells[k];
+      const A = this.grid[a];
+      const B = this.grid[last];
+      if (!A || !B || !this.absorbable(A) || !this.absorbable(B)) continue;
+      if (A.type !== B.type && A.type !== 'spiky' && B.type !== 'spiky') continue;
+      this.absorb(a, last);
+    }
+    this.sel = null;
+  }
+
   toggleMode() {
+    if (this.abilityUntil !== null) return; // пока действует способность, режим не меняется
     if (this.mode === 'combine') {
       this.mode = 'accumulate';
       this.sel = null;
@@ -1264,30 +1381,36 @@ export class Engine {
     } else {
       this.mode = 'combine';
       this.sel = null;
-      let k = 0;
-      let maxLvl = 0;
-      for (let i = 0; i < this.grid.length; i++) {
-        const o = this.grid[i];
-        if (o && o.level >= 2 && !this.popQueued.has(i)) {
-          this.popQueued.add(i);
-          this.popQueue.push({
-            at: this.now + k * 0.08,
-            cell: i,
-            count: o.level,
-            amp: this.isAmplified(i),
-          });
-          k++;
-          maxLvl = Math.max(maxLvl, o.level);
-        }
+      if (this.detonateCharged(0.08) === 0) {
+        this.setBanner('Нет заряженных шариков (нужен уровень 2 и выше)', 2);
       }
+    }
+  }
+
+  // Залп заряженных шариков: по одному с паузой stagger (0 — все разом).
+  // Возвращает, сколько шариков выпущено.
+  detonateCharged(stagger: number): number {
+    let k = 0;
+    for (let i = 0; i < this.grid.length; i++) {
+      const o = this.grid[i];
+      if (o && o.level >= 2 && !this.popQueued.has(i)) {
+        this.popQueued.add(i);
+        this.popQueue.push({
+          at: this.now + k * stagger,
+          cell: i,
+          // слитые способностью шарики дают больше снарядов (по одному за каждое слияние, не больше 6)
+          count: o.level + Math.min(6, (o.burst ?? 1) - 1),
+          amp: this.isAmplified(i),
+        });
+        k++;
+      }
+    }
     if (k > 0) {
       this.detonateFlashUntil = this.now + 0.35;
       sfx.detonate();
       this.emit('detonate');
-    } else {
-      this.setBanner('Нет заряженных шариков (нужен уровень 2 и выше)', 2);
     }
-  }
+    return k;
   }
 
   // ============ СТРЕЛЬБА ============
@@ -1642,7 +1765,7 @@ export class Engine {
     const c = cellC(cell);
     this.pop(c.x, c.y);
     // накопление: заряженный шипастый выпускает иглы с усилением своего заряда
-    const mul = accumMul(o.level);
+    const mul = accumMul(o.level) * burstMul(o.burst);
     this.essence += this.m('spiky', 'ess');
     this.ring(c.x, c.y, '#b16cff', 110);
     this.spark(c.x, c.y, '#b16cff', 14, 190);
@@ -1879,6 +2002,16 @@ export class Engine {
       for (const f of due) f.fn();
     }
 
+    // способность «Накопление»: по истечении — залп, пока действует — авто-слияние
+    if (this.abilityUntil !== null) {
+      if (this.now >= this.abilityUntil) {
+        this.endAbility();
+      } else if (this.now >= this.nextAbilityMerge) {
+        this.nextAbilityMerge = this.now + CONFIG.abilityMergeInterval;
+        this.autoMergeTick();
+      }
+    }
+
     // слияние в накоплении: в момент касания вспышка, частицы и уровень на шарике B
     const mf = this.mergeFx;
     if (mf) {
@@ -1899,7 +2032,7 @@ export class Engine {
     // автоматическое заполнение: раз в 2 секунды все пустые клетки
     // заполняются новыми случайными шариками (поле всегда на месте)
     if (this.now >= this.nextAutoFill) {
-      this.nextAutoFill += CONFIG.autoFillInterval;
+      this.nextAutoFill += this.abilityUntil !== null ? CONFIG.abilityFillInterval : CONFIG.autoFillInterval;
       const empties: number[] = [];
       this.grid.forEach((o, i) => {
         if (!o) empties.push(i);
@@ -1986,6 +2119,14 @@ export class Engine {
       const pos = this.at(e);
       this.spark(pos.x, pos.y, e.boss ? '#c084fc' : e.mini ? '#f59e0b' : '#fbbf24', e.boss ? 18 : e.mini ? 13 : 9, e.boss ? 200 : 130);
       this.textP(pos.x, pos.y - 14, `${e.reward}`, '#fcd34d');
+      // дроп: способность (10%) или подарок (5%)
+      if (Math.random() < CONFIG.abilityDropChance) {
+        this.abilityCharges++;
+        this.textP(pos.x, pos.y - 34, 'Способность', '#fde68a');
+      } else if (Math.random() < CONFIG.giftDropChance) {
+        this.giftCharges++;
+        this.textP(pos.x, pos.y - 34, 'Подарок', '#f9a8d4');
+      }
       this.emit('kill');
     }
     if (died.length) sfx.die();
@@ -2172,7 +2313,7 @@ export class Engine {
           this.ring(c.x, c.y, TYPE_INFO[o.type].color, 54);
           this.spark(c.x, c.y, TYPE_INFO[o.type].color, 7, 110);
           // накопление: залп заряженного шарика усиливает урон всех своих снарядов
-          this.fireOrbAt(c.x, c.y, o.type, count, 0, accumMul(o.level), amplified);
+          this.fireOrbAt(c.x, c.y, o.type, count, 0, accumMul(o.level) * burstMul(o.burst), amplified);
           sfx.popSmall();
         }
       }
