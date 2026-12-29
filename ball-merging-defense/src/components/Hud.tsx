@@ -29,7 +29,7 @@ import { orbSpriteUrl } from './GameStage';
 function Chip({ icon, value, tone }: { icon: ReactNode; value: ReactNode; tone?: string }) {
   return (
     <div
-      className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-[13px] font-bold tabular-nums"
+      className="flex shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-white/[0.05] px-1.5 py-1 text-[12px] font-bold tabular-nums sm:gap-1 sm:px-2 sm:text-[13px]"
       style={tone ? { color: tone } : undefined}
     >
       {icon}
@@ -148,7 +148,7 @@ export function Header({
       <div className="font-display hidden bg-gradient-to-r from-cyan-300 via-sky-400 to-violet-400 bg-clip-text text-[15px] font-black tracking-wide text-transparent sm:block">
         AngryBalls
       </div>
-      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden sm:gap-2">
         <Chip icon={<Flag size={13} className="shrink-0 text-amber-300" />} value={g.wave} />
         <Chip
           icon={<Heart size={13} className="shrink-0 text-rose-400" fill="currentColor" />}
@@ -160,7 +160,7 @@ export function Header({
           <Chip icon={<Skull size={13} className="shrink-0 text-slate-300" />} value={g.enemiesLeft} />
         )}
       </div>
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1">
         <IconBtn onClick={onPause} title={paused ? 'Продолжить' : 'Пауза'}>
           {paused ? <Play size={15} /> : <Pause size={15} />}
         </IconBtn>
