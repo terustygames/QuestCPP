@@ -498,7 +498,6 @@ export class Engine {
     this.bengalSparks = [];
     this.mergeFx = null;
     this.refillField();
-    this.setBanner('Поле готово. Волна через 9 секунд');
   }
 
   // Сдача: забег завершается, итоги считаются по пройденным волнам.
@@ -699,9 +698,6 @@ export class Engine {
       this.spawnPlan.splice(at, 0, MINI_KIND);
     }
     this.spawnTimer = 0.4;
-    this.setBanner(
-      bossWave ? `Волна ${this.wave} — босс ${BOSS_DEFS[this.pendingBossId as BossId].name}` : `Волна ${this.wave}`,
-    );
     sfx.waveStart();
   }
 
@@ -1146,17 +1142,14 @@ export class Engine {
       return o && o.type !== 'spiky' && !NO_SHOT.includes(o.type) && !this.autoTypes.includes(o.type);
     });
     if (lacks) {
-      this.setBanner('Авто-атака этого шарика не куплена — откройте 10 узлов дерева и купите её', 2.2);
       return;
     }
     this.autoLine = ids;
-    this.setBanner(`Авто-линия — ${ids.length} шариков стреляют сами, как перезарядятся`, 2.2);
   }
 
   stopAutoLine() {
     if (!this.autoLine) return;
     this.autoLine = null;
-    this.setBanner('Авто-линия остановлена', 1.6);
   }
 
   // Перезарядка авто-залпа: как обычный залп, но короче на autoCd.
@@ -1178,7 +1171,6 @@ export class Engine {
     }
     if (missing > this.autoMod('autoGap') || cells.length < 2) {
       this.autoLine = null;
-      this.setBanner('Авто-линия прервана — шарик убран или слит', 2);
       return;
     }
     const ready = cells.filter((i) => {
@@ -1202,7 +1194,6 @@ export class Engine {
     if (this.mode === 'combine') {
       this.mode = 'accumulate';
       this.sel = null;
-      this.setBanner('Режим накопления — сливай одинаковые шарики в один', 2.4);
       sfx.modeOn();
     } else {
       this.mode = 'combine';
@@ -1224,8 +1215,6 @@ export class Engine {
         }
       }
     if (k > 0) {
-      const pct = Math.round((accumMul(maxLvl) - 1) * 100);
-      this.setBanner(`Детонация — разрушено ${k}, урон залпов +${pct}%`, 2);
       this.detonateFlashUntil = this.now + 0.35;
       sfx.detonate();
       this.emit('detonate');
@@ -1950,7 +1939,6 @@ export class Engine {
         // чтобы у игрока было время на подготовку
         this.pendingBossId = this.coop ? bossForWave(this.wave) : BOSS_IDS[Math.floor(Math.random() * BOSS_IDS.length)];
         this.prepUntil = this.now + CONFIG.bossPrepTime;
-        this.setBanner(`Скоро босс — ${BOSS_DEFS[this.pendingBossId as BossId].name}`, 3);
       } else {
         this.prepUntil = this.now + CONFIG.prepTime;
       }
