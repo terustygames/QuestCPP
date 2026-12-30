@@ -2,7 +2,7 @@
 // Отметка «пройдено» хранится в localStorage, поэтому показывается один раз на браузер.
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Coins, Hand, Backpack, MousePointerClick, Target, TrendingUp, Timer, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Coins, GitMerge, Hand, Backpack, MousePointerClick, Target, TrendingUp, Timer, Users } from 'lucide-react';
 
 const KEY = 'orbital_tutorial_v1';
 
@@ -32,7 +32,7 @@ const STEPS: Step[] = [
   {
     icon: <Target size={30} className="text-rose-400" />,
     title: 'Цель',
-    text: 'Шарики стреляют по врагам сами. Враги идут по кольцу к красному выходу справа. Каждый враг, который дойдёт до выхода, забирает одну жизнь.',
+    text: 'Враги идут по дорожке к красному выходу справа. Каждый враг, который дойдёт до выхода, забирает одну жизнь. Не дайте им дойти.',
   },
   {
     icon: <Backpack size={30} className="text-sky-300" />,
@@ -46,8 +46,13 @@ const STEPS: Step[] = [
   },
   {
     icon: <MousePointerClick size={30} className="text-cyan-300" />,
-    title: 'Совмещение',
-    text: 'Выберите шарик и соседний такой же. Они сольются. Шипастый сливается с любым. В режиме «Совмещение» цепочка из двух шариков и больше стреляет разом.',
+    title: 'Стрельба',
+    text: 'В режиме «Совмещение» шарики стреляют, когда вы их соединяете. Нажмите шарик, затем соседний такой же, и оба выстрелят. Соседи — только сверху, снизу, слева и справа, не по диагонали. Цепочку из трёх и больше проведите пальцем по одинаковым соседям.',
+  },
+  {
+    icon: <GitMerge size={30} className="text-amber-200" />,
+    title: 'Накопление',
+    text: 'Кнопка режима вверху поля переключает «Совмещение» и «Накопление». В «Накоплении» проведите пальцем по одинаковым соседям: они сольются в один и станут сильнее. Чтобы он выстрелил, вернитесь в «Совмещение» и соедините его с соседом.',
   },
   {
     icon: <TrendingUp size={30} className="text-amber-300" />,
