@@ -77,6 +77,7 @@ export function StageActions({
   const secLeft = abilityOn ? Math.max(0, Math.ceil((g.abilityUntil as number) - g.now)) : 0;
   const swapOn = g.swapUntil !== null;
   const swapLeft = swapOn ? Math.max(0, Math.ceil((g.swapUntil as number) - g.now)) : 0;
+  if (!CONFIG.effectsEnabled) return null; // эффекты скрыты
   if (!(g.abilityCharges > 0 || abilityOn || g.swapCharges > 0 || swapOn)) return null;
   return (
     <div className="absolute right-2 z-10 flex items-center gap-1.5" style={{ top }}>

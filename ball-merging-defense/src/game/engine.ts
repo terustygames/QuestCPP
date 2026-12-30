@@ -1279,6 +1279,7 @@ export class Engine {
 
   // Включить способность: 10 секунд режим накопления, соседние одинаковые шарики сливаются сами
   useAbility() {
+    if (!CONFIG.effectsEnabled) return;
     if (this.abilityCharges <= 0 || this.abilityUntil !== null || this.status === 'gameover') return;
     this.abilityCharges--;
     this.abilityUntil = this.now + CONFIG.abilityDuration;
@@ -1299,6 +1300,7 @@ export class Engine {
   // ---------- Эффект «Обмен» ----------
   // 5 секунд: тап по шарику выбирает его, тап по другому шарику меняет их местами.
   useSwap() {
+    if (!CONFIG.effectsEnabled) return;
     if (this.swapCharges <= 0 || this.swapUntil !== null || this.status === 'gameover') return;
     this.swapCharges--;
     this.swapUntil = this.now + CONFIG.swapDuration;
@@ -1439,7 +1441,8 @@ export class Engine {
     let k = 0;
     for (let i = 0; i < this.grid.length; i++) {
       const o = this.grid[i];
-      if (o && o.level >= 2 && !this.popQueued.has(i)) {
+      // шарик больше чем из двух (заряд > stayLevel) остаётся на поле и не лопается
+      if (o && o.level >= 2 && o.level <= CONFIG.stayLevel && !this.popQueued.has(i)) {
         this.popQueued.add(i);
         this.popQueue.push({
           at: this.now + k * stagger,
@@ -1483,7 +1486,9 @@ export class Engine {
     }
     // у копии бонус комбо от её уровня (плюс дерево копии)
     const lvlBonus = o.type === 'copy' ? this.typeLevels.copy - 1 : 0;
-    this.fireOrbAt(c.x, c.y, kind, finalCount, bonus + lvlBonus + this.m(o.type, 'combo'), dmgMul, this.isAmplified(cell));
+    // шарик, соединённый больше чем из двух, бьёт вдвое сильнее (CONFIG.stayDmgMul)
+    const stayMul = o.level > CONFIG.stayLevel ? CONFIG.stayDmgMul : 1;
+    this.fireOrbAt(c.x, c.y, kind, finalCount, bonus + lvlBonus + this.m(o.type, 'combo'), dmgMul * stayMul, this.isAmplified(cell));
     sfx.shoot(kind);
     o.pulse = this.now;
   }
@@ -2177,7 +2182,7 @@ export class Engine {
       this.spark(pos.x, pos.y, e.boss ? '#c084fc' : e.mini ? '#f59e0b' : '#fbbf24', e.boss ? 18 : e.mini ? 13 : 9, e.boss ? 200 : 130);
       this.textP(pos.x, pos.y - 14, `${e.reward}`, '#fcd34d');
       // дроп: эффект (шанс abilityDropChance); из него «Обмен» или «Накопление»
-      if (Math.random() < CONFIG.abilityDropChance) {
+      if (CONFIG.effectsEnabled && Math.random() < CONFIG.abilityDropChance) {
         if (Math.random() < CONFIG.swapDropShare) {
           this.swapCharges++;
           this.textP(pos.x, pos.y - 34, 'Обмен', '#7dd3fc');
