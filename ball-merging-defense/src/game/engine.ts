@@ -286,6 +286,8 @@ export class Engine {
   swapCharges = 0; // эффект «Обмен» с мобов: 5 секунд меняем местами два шарика тапами
   swapUntil: number | null = null; // до какого времени действует «Обмен» (null — не действует)
   swapSel: number | null = null; // первый выбранный шарик «Обмена»
+  autoAllCharges = 0; // эффект «Автоатака»: все шарики стреляют сами
+  autoAllUntil: number | null = null; // до какого времени действует «Автоатака»
   abilityUntil: number | null = null; // до какого времени действует способность (null — не действует)
   nextAbilityMerge = 0;
   chainCount = 0;
@@ -523,6 +525,8 @@ export class Engine {
     this.swapCharges = 0;
     this.swapUntil = null;
     this.swapSel = null;
+    this.autoAllCharges = 0;
+    this.autoAllUntil = null;
     this.abilityUntil = null;
     this.refillField();
   }
@@ -1315,6 +1319,33 @@ export class Engine {
     this.swapSel = null;
   }
 
+  // ---------- Эффект «Автоатака» ----------
+  // 10 секунд каждый готовый шарик поля стреляет сам, без тапов и без линии (шипастый и служебные — нет).
+  useAutoAll() {
+    if (!CONFIG.effectsEnabled) return;
+    if (this.autoAllCharges <= 0 || this.autoAllUntil !== null || this.status === 'gameover') return;
+    if (this.abilityUntil !== null) return; // во время «Накопления» не включаем
+    this.autoAllCharges--;
+    this.autoAllUntil = this.now + CONFIG.autoAllDuration;
+    this.sel = null;
+    if (this.mode === 'accumulate') this.toggleMode(); // стреляем в режиме совмещения
+    this.textP(STAGE_W / 2, GRID_Y - 14, 'Автоатака 10 с', '#6ee7b7');
+    sfx.modeOn();
+  }
+
+  // Каждый кадр: готовые шарики стреляют залпом и уходят на перезарядку (как авто-линия)
+  runAutoAll() {
+    if (this.autoAllUntil === null || this.mode !== 'combine' || this.status === 'gameover') return;
+    const shots = 2 + this.autoMod('autoShots');
+    const mul = 1 + this.autoMod('autoPct') / 100;
+    for (let i = 0; i < this.grid.length; i++) {
+      const o = this.grid[i];
+      if (!o || o.type === 'spiky' || !this.readyToAct(i)) continue;
+      this.fireOrb(i, shots, 0, mul);
+      this.armAuto(o);
+    }
+  }
+
   // Тап во время «Обмена»: первый шарик выбирается, второй — меняется с ним местами.
   // Тап по пустой клетке отменяет выбор. Шарик, который сейчас стреляет, не трогаем.
   swapTap(i: number) {
@@ -2063,6 +2094,7 @@ export class Engine {
 
     // эффект «Обмен»: по истечении выбор сбрасывается
     if (this.swapUntil !== null && this.now >= this.swapUntil) this.endSwap();
+    if (this.autoAllUntil !== null && this.now >= this.autoAllUntil) this.autoAllUntil = null;
 
     // способность «Накопление»: по истечении — залп, пока действует — авто-слияние
     if (this.abilityUntil !== null) {
@@ -2183,12 +2215,17 @@ export class Engine {
       this.textP(pos.x, pos.y - 14, `${e.reward}`, '#fcd34d');
       // дроп: эффект (шанс abilityDropChance); из него «Обмен» или «Накопление»
       if (CONFIG.effectsEnabled && Math.random() < CONFIG.abilityDropChance) {
-        if (Math.random() < CONFIG.swapDropShare) {
+        // эффект выпадает поровну: «Накопление», «Обмен» или «Автоатака»
+        const r = Math.random();
+        if (r < 1 / 3) {
+          this.abilityCharges++;
+          this.textP(pos.x, pos.y - 34, 'Способность', '#fde68a');
+        } else if (r < 2 / 3) {
           this.swapCharges++;
           this.textP(pos.x, pos.y - 34, 'Обмен', '#7dd3fc');
         } else {
-          this.abilityCharges++;
-          this.textP(pos.x, pos.y - 34, 'Способность', '#fde68a');
+          this.autoAllCharges++;
+          this.textP(pos.x, pos.y - 34, 'Автоатака', '#6ee7b7');
         }
       }
       this.emit('kill');
@@ -2385,6 +2422,7 @@ export class Engine {
 
     // --- авто-линия: стреляет сама, когда шарики перезарядились ---
     this.runAutoLine();
+    this.runAutoAll();
     this.runTriggers();
 
     // --- падение: после лопания шарики сверху опускаются в освободившиеся клетки ---

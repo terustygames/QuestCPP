@@ -67,18 +67,22 @@ export function StageActions({
   top,
   onUseAbility,
   onUseSwap,
+  onUseAutoAll,
 }: {
   g: Engine;
   top: number | string;
   onUseAbility: () => void;
   onUseSwap: () => void;
+  onUseAutoAll: () => void;
 }) {
   const abilityOn = g.abilityUntil !== null;
   const secLeft = abilityOn ? Math.max(0, Math.ceil((g.abilityUntil as number) - g.now)) : 0;
   const swapOn = g.swapUntil !== null;
   const swapLeft = swapOn ? Math.max(0, Math.ceil((g.swapUntil as number) - g.now)) : 0;
   if (!CONFIG.effectsEnabled) return null; // эффекты скрыты
-  if (!(g.abilityCharges > 0 || abilityOn || g.swapCharges > 0 || swapOn)) return null;
+  const autoOn = g.autoAllUntil !== null;
+  const autoLeft = autoOn ? Math.max(0, Math.ceil((g.autoAllUntil as number) - g.now)) : 0;
+  if (!(g.abilityCharges > 0 || abilityOn || g.swapCharges > 0 || swapOn || g.autoAllCharges > 0 || autoOn)) return null;
   return (
     <div className="absolute right-2 z-10 flex items-center gap-1.5" style={{ top }}>
       {(g.abilityCharges > 0 || abilityOn) && (
@@ -101,6 +105,30 @@ export function StageActions({
           {!abilityOn && (
             <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold leading-none text-slate-950">
               {g.abilityCharges}
+            </span>
+          )}
+        </button>
+      )}
+      {(g.autoAllCharges > 0 || autoOn) && (
+        <button
+          onClick={onUseAutoAll}
+          disabled={autoOn}
+          title="Автоатака: 10 секунд все готовые шарики стреляют сами"
+          aria-label="Автоатака"
+          className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition active:scale-90 disabled:opacity-100 ${
+            autoOn
+              ? 'border-emerald-300 bg-emerald-400/30 text-emerald-100'
+              : 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+          }`}
+        >
+          <Zap size={17} />
+          <span className="absolute -bottom-1 -right-1 flex items-center gap-px rounded bg-slate-950 px-0.5 text-[8px] font-extrabold leading-tight text-emerald-200 ring-1 ring-emerald-400/60">
+            <Clock size={7} />
+            {autoOn ? `${autoLeft}с` : '10с'}
+          </span>
+          {!autoOn && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-400 px-1 text-[10px] font-extrabold leading-none text-slate-950">
+              {g.autoAllCharges}
             </span>
           )}
         </button>
