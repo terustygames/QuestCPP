@@ -595,9 +595,9 @@ export default function App() {
                 initAudio();
                 g.useAbility();
               }}
-              onOpenGift={() => {
+              onUseSwap={() => {
                 initAudio();
-                g.openGift();
+                g.useSwap();
               }}
             />
             {paused && playing && (

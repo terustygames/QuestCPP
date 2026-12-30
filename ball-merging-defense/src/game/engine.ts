@@ -283,7 +283,9 @@ export class Engine {
   settleDirty = false; // после удаления шарика колонки нужно уплотнить
   pendingFx: { at: number; fn: () => void }[] = []; // вспышки и звуки, которые срабатывают при касании клетки
   abilityCharges = 0; // способности с мобов: каждая даёт 10 секунд накопления
-  giftCharges = 0; // подарки с мобов: открываются кнопкой
+  swapCharges = 0; // эффект «Обмен» с мобов: 5 секунд меняем местами два шарика тапами
+  swapUntil: number | null = null; // до какого времени действует «Обмен» (null — не действует)
+  swapSel: number | null = null; // первый выбранный шарик «Обмена»
   abilityUntil: number | null = null; // до какого времени действует способность (null — не действует)
   nextAbilityMerge = 0;
   chainCount = 0;
@@ -518,7 +520,9 @@ export class Engine {
     this.mergeFx = null;
     this.pendingFx = [];
     this.abilityCharges = 0;
-    this.giftCharges = 0;
+    this.swapCharges = 0;
+    this.swapUntil = null;
+    this.swapSel = null;
     this.abilityUntil = null;
     this.refillField();
   }
@@ -1018,6 +1022,10 @@ export class Engine {
 
   // Клик по клетке: выбор -> действие с соседом
   clickCell(i: number) {
+    if (this.swapUntil !== null) {
+      this.swapTap(i);
+      return;
+    }
     const o = this.grid[i];
     if (this.sel === i) {
       this.sel = null;
@@ -1267,7 +1275,7 @@ export class Engine {
     }
   }
 
-  // ---------- Способность «Накопление» и подарки ----------
+  // ---------- Способность «Накопление» ----------
 
   // Включить способность: 10 секунд режим накопления, соседние одинаковые шарики сливаются сами
   useAbility() {
@@ -1288,24 +1296,61 @@ export class Engine {
     this.sel = null;
   }
 
-  // Открыть подарок: эссенция, жизнь или способность
-  openGift() {
-    if (this.giftCharges <= 0 || this.status === 'gameover') return;
-    this.giftCharges--;
-    const r = Math.random();
-    const cx = STAGE_W / 2;
-    const cy = GRID_Y - 14;
-    if (r < 0.5) {
-      this.essence += 60;
-      this.textP(cx, cy, '+60 эссенции', '#7dd3fc');
-    } else if (r < 0.75) {
-      this.lives += 1;
-      this.textP(cx, cy, '+1 жизнь', '#86efac');
-    } else {
-      this.abilityCharges += 1;
-      this.textP(cx, cy, 'Способность', '#fde68a');
+  // ---------- Эффект «Обмен» ----------
+  // 5 секунд: тап по шарику выбирает его, тап по другому шарику меняет их местами.
+  useSwap() {
+    if (this.swapCharges <= 0 || this.swapUntil !== null || this.status === 'gameover') return;
+    this.swapCharges--;
+    this.swapUntil = this.now + CONFIG.swapDuration;
+    this.swapSel = null;
+    this.sel = null;
+    this.textP(STAGE_W / 2, GRID_Y - 14, 'Обмен 5 с', '#7dd3fc');
+    sfx.modeOn();
+  }
+
+  endSwap() {
+    this.swapUntil = null;
+    this.swapSel = null;
+  }
+
+  // Тап во время «Обмена»: первый шарик выбирается, второй — меняется с ним местами.
+  // Тап по пустой клетке отменяет выбор. Шарик, который сейчас стреляет, не трогаем.
+  swapTap(i: number) {
+    if (!this.grid[i]) {
+      this.swapSel = null;
+      return;
     }
-    sfx.buy();
+    if (this.swapSel === null) {
+      this.swapSel = i;
+      sfx.select();
+      return;
+    }
+    if (this.swapSel === i) {
+      this.swapSel = null;
+      sfx.cancel();
+      return;
+    }
+    const a = this.swapSel;
+    const b = i;
+    this.swapSel = null;
+    if (this.popQueued.has(a) || this.popQueued.has(b)) {
+      this.err('Этот шарик сейчас стреляет');
+      this.shake(a);
+      this.shake(b);
+      return;
+    }
+    const A = this.grid[a]!;
+    const B = this.grid[b]!;
+    this.grid[a] = B;
+    this.grid[b] = A;
+    const ca = cellC(a);
+    const cb = cellC(b);
+    this.linkLine(ca.x, ca.y, cb.x, cb.y, '#7dd3fc');
+    this.ring(ca.x, ca.y, '#7dd3fc', 40);
+    this.ring(cb.x, cb.y, '#7dd3fc', 40);
+    A.pulse = this.now;
+    B.pulse = this.now;
+    sfx.swap();
   }
 
   // Шарик, который можно сливать сам собой и проведением пальцем.
@@ -2003,6 +2048,9 @@ export class Engine {
       for (const f of due) if (typeof f.fn === 'function') f.fn();
     }
 
+    // эффект «Обмен»: по истечении выбор сбрасывается
+    if (this.swapUntil !== null && this.now >= this.swapUntil) this.endSwap();
+
     // способность «Накопление»: по истечении — залп, пока действует — авто-слияние
     if (this.abilityUntil !== null) {
       if (this.now >= this.abilityUntil) {
@@ -2120,13 +2168,15 @@ export class Engine {
       const pos = this.at(e);
       this.spark(pos.x, pos.y, e.boss ? '#c084fc' : e.mini ? '#f59e0b' : '#fbbf24', e.boss ? 18 : e.mini ? 13 : 9, e.boss ? 200 : 130);
       this.textP(pos.x, pos.y - 14, `${e.reward}`, '#fcd34d');
-      // дроп: способность (10%) или подарок (5%)
+      // дроп: эффект (шанс abilityDropChance); из него «Обмен» или «Накопление»
       if (Math.random() < CONFIG.abilityDropChance) {
-        this.abilityCharges++;
-        this.textP(pos.x, pos.y - 34, 'Способность', '#fde68a');
-      } else if (Math.random() < CONFIG.giftDropChance) {
-        this.giftCharges++;
-        this.textP(pos.x, pos.y - 34, 'Подарок', '#f9a8d4');
+        if (Math.random() < CONFIG.swapDropShare) {
+          this.swapCharges++;
+          this.textP(pos.x, pos.y - 34, 'Обмен', '#7dd3fc');
+        } else {
+          this.abilityCharges++;
+          this.textP(pos.x, pos.y - 34, 'Способность', '#fde68a');
+        }
       }
       this.emit('kill');
     }

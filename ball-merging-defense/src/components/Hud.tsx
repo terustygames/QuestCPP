@@ -17,8 +17,8 @@ import {
   Zap,
   Square,
   LogOut,
-  Gift,
   GitMerge,
+  ArrowLeftRight,
   Clock,
 } from 'lucide-react';
 import type { Engine } from '../game/engine';
@@ -59,62 +59,75 @@ function IconBtn({
   );
 }
 
-// Способность и подарки: над полем, в правом верхнем углу (абсолютно, поэтому не сдвигают
-// панель и не перекрывают счётчики). В кооперативе верхняя половина — поле напарника, и кнопки
+// Эффекты: над полем, в правом верхнем углу (абсолютно, поэтому не сдвигают панель
+// и не перекрывают счётчики). В кооперативе верхняя половина — поле напарника, и кнопки
 // опускаются к моему полю.
 export function StageActions({
   g,
   top,
   onUseAbility,
-  onOpenGift,
+  onUseSwap,
 }: {
   g: Engine;
   top: number | string;
   onUseAbility: () => void;
-  onOpenGift: () => void;
+  onUseSwap: () => void;
 }) {
   const abilityOn = g.abilityUntil !== null;
   const secLeft = abilityOn ? Math.max(0, Math.ceil((g.abilityUntil as number) - g.now)) : 0;
-  if (!(g.abilityCharges > 0 || abilityOn || g.giftCharges > 0)) return null;
+  const swapOn = g.swapUntil !== null;
+  const swapLeft = swapOn ? Math.max(0, Math.ceil((g.swapUntil as number) - g.now)) : 0;
+  if (!(g.abilityCharges > 0 || abilityOn || g.swapCharges > 0 || swapOn)) return null;
   return (
     <div className="absolute right-2 z-10 flex items-center gap-1.5" style={{ top }}>
-        {(g.abilityCharges > 0 || abilityOn) && (
-          <button
-            onClick={onUseAbility}
-            disabled={abilityOn}
-            title="Авто-накопление: 10 секунд шарики сливаются сами"
-            aria-label="Авто-накопление"
-            className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition active:scale-90 disabled:opacity-100 ${
-              abilityOn
-                ? 'border-amber-300 bg-amber-400/30 text-amber-100'
-                : 'border-amber-400/60 bg-amber-500/20 text-amber-200'
-            }`}
-          >
-            <GitMerge size={17} />
-            <span className="absolute -bottom-1 -right-1 flex items-center gap-px rounded bg-slate-950 px-0.5 text-[8px] font-extrabold leading-tight text-amber-200 ring-1 ring-amber-400/60">
-              <Clock size={7} />
-              {abilityOn ? `${secLeft}с` : '10с'}
+      {(g.abilityCharges > 0 || abilityOn) && (
+        <button
+          onClick={onUseAbility}
+          disabled={abilityOn}
+          title="Авто-накопление: 10 секунд шарики сливаются сами"
+          aria-label="Авто-накопление"
+          className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition active:scale-90 disabled:opacity-100 ${
+            abilityOn
+              ? 'border-amber-300 bg-amber-400/30 text-amber-100'
+              : 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+          }`}
+        >
+          <GitMerge size={17} />
+          <span className="absolute -bottom-1 -right-1 flex items-center gap-px rounded bg-slate-950 px-0.5 text-[8px] font-extrabold leading-tight text-amber-200 ring-1 ring-amber-400/60">
+            <Clock size={7} />
+            {abilityOn ? `${secLeft}с` : '10с'}
+          </span>
+          {!abilityOn && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold leading-none text-slate-950">
+              {g.abilityCharges}
             </span>
-            {!abilityOn && (
-              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold leading-none text-slate-950">
-                {g.abilityCharges}
-              </span>
-            )}
-          </button>
-        )}
-        {g.giftCharges > 0 && (
-          <button
-            onClick={onOpenGift}
-            title="Открыть подарок: эссенция, жизнь или способность"
-            aria-label="Открыть подарок"
-            className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-pink-400/60 bg-pink-500/20 text-pink-200 transition active:scale-90"
-          >
-            <Gift size={16} />
-            <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-pink-400 px-1 text-[10px] font-extrabold leading-none text-slate-950">
-              {g.giftCharges}
+          )}
+        </button>
+      )}
+      {(g.swapCharges > 0 || swapOn) && (
+        <button
+          onClick={onUseSwap}
+          disabled={swapOn}
+          title="Обмен: 5 секунд тапами меняйте местами два шарика"
+          aria-label="Обмен шариков"
+          className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition active:scale-90 disabled:opacity-100 ${
+            swapOn
+              ? 'border-sky-300 bg-sky-400/30 text-sky-100'
+              : 'border-sky-400/60 bg-sky-500/20 text-sky-200'
+          }`}
+        >
+          <ArrowLeftRight size={17} />
+          <span className="absolute -bottom-1 -right-1 flex items-center gap-px rounded bg-slate-950 px-0.5 text-[8px] font-extrabold leading-tight text-sky-200 ring-1 ring-sky-400/60">
+            <Clock size={7} />
+            {swapOn ? `${swapLeft}с` : '5с'}
+          </span>
+          {!swapOn && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sky-400 px-1 text-[10px] font-extrabold leading-none text-slate-950">
+              {g.swapCharges}
             </span>
-          </button>
-        )}
+          )}
+        </button>
+      )}
     </div>
   );
 }

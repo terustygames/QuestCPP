@@ -71,7 +71,7 @@ export function isAdj(a: number, b: number) {
 // а выход обоих полей — один, справа в центре.
 // Геометрия дорог считается от стола: зазор TABLE_GAP между дорогой и столом одинаковый слева и сверху.
 export const TABLE_PAD = 8; // отступ стола вокруг сетки
-const TABLE_GAP = 12; // зазор между дорогой и столом
+const TABLE_GAP = 16; // зазор между дорогой и столом (было 12: дорогу отодвинули от стола)
 const ROAD_HALF = 12; // половина толщины дороги (линия 24 px)
 const GRID_BOTTOM = GRID_Y + ROWS * CELL + (ROWS - 1) * GAP;
 export const TRACK_PTS = [
@@ -288,9 +288,9 @@ export const BOSS_DEFS: Record<BossId, BossDef> = {
     color: '#ff3b3b',
     dark: '#0a0a10',
     glow: 'rgba(255,59,59,',
-    hpMult: 3.0,
+    hpMult: 3.9,
     speedMult: 0.62,
-    radius: 32,
+    radius: 38,
     reward: 25,
     desc: 'высокое здоровье, низкая скорость — готовь урон и накопление',
   },
@@ -300,9 +300,9 @@ export const BOSS_DEFS: Record<BossId, BossDef> = {
     color: '#38e1ff',
     dark: '#0a0a10',
     glow: 'rgba(56,225,255,',
-    hpMult: 1.4,
+    hpMult: 1.8,
     speedMult: 1.75,
-    radius: 26,
+    radius: 31,
     reward: 18,
     desc: 'стандартное здоровье, высокая скорость — готовь замедление и паралич',
   },
@@ -312,9 +312,9 @@ export const BOSS_DEFS: Record<BossId, BossDef> = {
     color: '#ffb020',
     dark: '#0a0a10',
     glow: 'rgba(255,176,32,',
-    hpMult: 2.6,
+    hpMult: 3.4,
     speedMult: 0.5,
-    radius: 36,
+    radius: 43,
     reward: 30,
     desc: 'очень много здоровья, очень низкая скорость',
   },
@@ -324,9 +324,9 @@ export const BOSS_DEFS: Record<BossId, BossDef> = {
     color: '#b57bff',
     dark: '#0a0a10',
     glow: 'rgba(181,123,255,',
-    hpMult: 1.8,
+    hpMult: 2.3,
     speedMult: 1.3,
-    radius: 28,
+    radius: 34,
     reward: 22,
     desc: 'среднее здоровье, высокая скорость',
   },
@@ -362,8 +362,9 @@ export const CONFIG = {
 
   autoFillInterval: 2.0, // период автоматического заполнения пустых клеток (сек)
   abilityDuration: 10, // способность «Накопление»: сколько секунд длится
+  swapDuration: 5, // эффект «Обмен»: сколько секунд можно менять местами два шарика
+  swapDropShare: 0.5, // из выпавшего эффекта — доля «Обмена» (остальное «Накопление»)
   abilityDropChance: 0.006, // шанс, что моб уронит способность (0.6%)
-  giftDropChance: 0.05, // шанс, что моб уронит подарок (5% — моё решение, не подтверждено)
   abilityMergeInterval: 0.3, // во время способности соседние одинаковые шарики сливаются раз в эту паузу
   abilityFillInterval: 1.0, // во время способности новые шарики падают в пустые клетки чаще
   burstCap: 50, // потолок множителя у шариков, слитых способностью
@@ -381,8 +382,8 @@ export const CONFIG = {
   enemySpeedCap: 78, // максимум скорости
   enemyReward: 2, // эссенция за обычного врага
 
-  waveCountBase: 6, // врагов на волне N = base + N * per (было 5 + 2N)
-  waveCountPer: 3,
+  waveCountBase: 7, // врагов на волне N = base + N * per (было 6 + 3N, +1 враг на волне)
+  waveCountPer: 4,
   spawnInterval: 0.95, // пауза между появлением врагов (сек)
   spawnIntervalMin: 0.4,
 

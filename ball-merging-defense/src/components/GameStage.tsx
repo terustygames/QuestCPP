@@ -1412,7 +1412,8 @@ function drawScene(
   drawBeacon(x, exitP.x, exitP.y, '#ef4444', vnow, 1.7);
 
   const active = g.status === 'prep' || g.status === 'wave';
-  const sel = opts.interactive ? g.sel : null;
+  // во время «Обмена» подсвечивается первый выбранный шарик обмена (та же рамка выбора)
+  const sel = opts.interactive ? (g.swapUntil !== null ? g.swapSel : g.sel) : null;
 
   // --- клетки ---
   for (let i = 0; i < g.grid.length; i++) {
@@ -2013,7 +2014,7 @@ export function GameStage({
     };
     // Тап по соседу уже выбранного — немедленное действие (быстрый отклик)
     // Тап по соседу уже выбранного — немедленное действие (быстрый отклик)
-    if (g.mode === 'combine' && hasOrb && g.sel !== null && g.sel !== i && isAdj(g.sel, i)) {
+    if (g.mode === 'combine' && g.swapUntil === null && hasOrb && g.sel !== null && g.sel !== i && isAdj(g.sel, i)) {
       onCellTap(i);
       gesture.current = null;
       return;
@@ -2083,6 +2084,11 @@ export function GameStage({
     gesture.current = null;
     if (!act || gs.done) return;
     const i = gs.cell;
+    // «Обмен»: только тапы, проведение и слияние не работают
+    if (g.swapUntil !== null) {
+      if (!gs.moved) onCellTap(i);
+      return;
+    }
     if (gs.drag) {
       // Палец на телефоне чуть сдвигается при тапе. Если отпустили на той же клетке,
       // где нажали, это тап, даже когда сдвиг уже больше порога движения.
