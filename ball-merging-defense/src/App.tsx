@@ -45,6 +45,7 @@ import { CoopSession } from './services/coopSession';
 import { checkRoom } from './services/rooms';
 import { clearRun, loadRun, restoreEngine, saveRun, serializeEngine, type SavedRun } from './game/runSave';
 import { deckReady } from './game/meta';
+import { enterFullscreenOnPhone } from './game/fullscreen';
 
 type Screen = 'menu' | 'shop' | 'inventory' | 'coop' | 'game';
 
@@ -100,6 +101,12 @@ declare global {
 }
 
 export default function App() {
+  // полный экран на телефоне: при первом касании (и при каждом, если его сняли)
+  useEffect(() => {
+    document.addEventListener('pointerdown', enterFullscreenOnPhone, { passive: true });
+    return () => document.removeEventListener('pointerdown', enterFullscreenOnPhone);
+  }, []);
+
   // Матч, сохранённый до обновления страницы (поле, волна, жизни)
   const [boot] = useState(() => {
     const saved = loadRun();
@@ -547,7 +554,7 @@ export default function App() {
 
           {/* на широком экране поле и кнопки в одной колонке (не растягиваются на весь монитор) */}
           <div className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col">
-          <div className="relative flex min-h-0 flex-1 flex-col gap-1 px-2 pt-2 sm:px-4">
+          <div className="relative flex min-h-0 flex-1 flex-col gap-1 px-0 pt-2 sm:px-4">
             {/* кооператив: над полем напарника — его ник и колода с уровнями (только просмотр) */}
             {coopOn && <RemoteDeck g={remote} login={remoteLogin} />}
             <div className="relative min-h-0 flex-1">

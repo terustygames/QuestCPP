@@ -1537,8 +1537,16 @@ export class Engine {
           dx = tp.x - x;
           dy = tp.y - y;
         }
-        const d = Math.hypot(dx, dy) || 1;
         const sp = 430;
+        // упреждение: снаряд летит прямо, поэтому целимся туда, где враг будет к моменту попадания
+        // (раньше целились в точку выстрела, и пробой почти всегда промахивался)
+        if (target) {
+          const tHit = Math.hypot(dx, dy) / sp;
+          const ahead = pathPoint(target.p + target.speed * tHit);
+          dx = ahead.x - x;
+          dy = ahead.y - y;
+        }
+        const d = Math.hypot(dx, dy) || 1;
         this.projs.push({
           id: this.nextId++, kind: type, x, y,
           vx: (dx / d) * sp, vy: (dy / d) * sp,
@@ -1942,8 +1950,8 @@ export class Engine {
       }
       case 'nova': {
         // взрыв: урон всем врагам в радиусе (улучшение: радиус и урон выше)
-        const radius = 95 + 20 * g + this.m(K, 'radius');
-        const dmg = this.hitDmg(4 + g + b, K);
+        const radius = 85 + 20 * g + this.m(K, 'radius'); // было 95
+        const dmg = this.hitDmg(3 + g + b, K); // было 4: взрыв бил сильнее всех шариков
         this.damage(e, dmg, '#ff8fa3');
         for (const o of this.allEnemies()) {
           if (o === e || o.dead) continue;
@@ -1965,7 +1973,7 @@ export class Engine {
       }
       case 'pierce': {
         // пробой: урон каждому врагу на линии (улучшение: урон выше, пробивает больше)
-        this.damage(e, this.hitDmg(2 + g, K), '#b3beff');
+        this.damage(e, this.hitDmg(3 + g, K), '#b3beff'); // было 2
         break;
       }
       case 'vampire': {
