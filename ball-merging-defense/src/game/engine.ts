@@ -1507,7 +1507,7 @@ export class Engine {
       this.abilityUntil = null;
       this.mode = 'combine';
       this.sel = null;
-      this.detonateCharged(0.08); // без надписи, если заряженных нет
+      // заряженные шарики не лопаются: остаются на поле и в паре стреляют сильнее
     }
   }
 
@@ -1517,7 +1517,7 @@ export class Engine {
     let k = 0;
     for (let i = 0; i < this.grid.length; i++) {
       const o = this.grid[i];
-      // шарик больше чем из двух (заряд > stayLevel) остаётся на поле и не лопается
+      // заряд 2 и выше остаётся на поле и не лопается (см. CONFIG.stayLevel); этот путь не вызывается
       if (o && o.level >= 2 && o.level <= CONFIG.stayLevel && !this.popQueued.has(i)) {
         this.popQueued.add(i);
         this.popQueue.push({
@@ -1546,7 +1546,9 @@ export class Engine {
     const kind = this.firingType(cell, from);
     if (!kind) return;
     const c = cellC(cell);
-    let finalCount = this.shotCount(kind, count);
+    // заряд: каждый уровень сверх первого добавляет снаряд к залпу
+    const charge = Math.max(0, o.level - 1);
+    let finalCount = this.shotCount(kind, count + charge * CONFIG.chargeShotsPerLevel);
     // Усилитель рядом: соседние шарики выпускают больше снарядов (×2 и дерево)
     if (this.isAmplified(cell)) {
       finalCount = Math.round(finalCount * this.ampFactor());
@@ -1562,9 +1564,8 @@ export class Engine {
     }
     // у копии бонус комбо от её уровня (плюс дерево копии)
     const lvlBonus = o.type === 'copy' ? this.typeLevels.copy - 1 : 0;
-    // шарик, соединённый больше чем из двух, бьёт вдвое сильнее (CONFIG.stayDmgMul)
-    const stayMul = o.level > CONFIG.stayLevel ? CONFIG.stayDmgMul : 1;
-    this.fireOrbAt(c.x, c.y, kind, finalCount, bonus + lvlBonus + this.m(o.type, 'combo'), dmgMul * stayMul, this.isAmplified(cell));
+    // заряженный шарик бьёт сильнее: урон растёт с уровнем заряда (accumMul)
+    this.fireOrbAt(c.x, c.y, kind, finalCount, bonus + lvlBonus + this.m(o.type, 'combo'), dmgMul * accumMul(o.level), this.isAmplified(cell));
     sfx.shoot(kind);
     o.pulse = this.now;
   }
