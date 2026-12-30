@@ -1752,7 +1752,8 @@ function drawScene(
   if (g.status === 'prep') {
     const secs = Math.max(0, Math.ceil(g.prepUntil - g.now));
     // в кооперативе надпись «Подготовка к волне N» не показываем (убрана по просьбе)
-    if (!g.coop) {
+    // во время обучения таймера нет: волна ждёт, пока пройдены шаги
+    if (!g.coop && !g.tutorialHold) {
       drawChip(x, STAGE_W / 2, 44, `До волны ${g.wave} — ${secs} с`, '#fcd34d');
     }
     const bossName = g.nextWaveBoss && g.pendingBossId ? BOSS_DEFS[g.pendingBossId as BossId].name : '';

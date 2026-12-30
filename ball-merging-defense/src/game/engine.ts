@@ -343,6 +343,9 @@ export class Engine {
   // --- автоматическое заполнение пустых клеток ---
   nextAutoFill = 0;
 
+  // --- обучение первого матча: пока оно идёт, волна не стартует по таймеру и поле не дозаполняется ---
+  tutorialHold = false;
+
   // --- колода типов шариков: шесть шариков, собранных в инвентаре ---
   deck: OrbType[] = [...CLASSIC_TYPES];
   lastVampAt = -10; // дроссель эссенции от вампира
@@ -472,6 +475,47 @@ export class Engine {
     // шарики появляются строго из текущей колоды (в обычном режиме —
     // шесть базовых типов, включая усилитель)
     return this.deck[Math.floor(Math.random() * this.deck.length)];
+  }
+
+  // Обучение: фиксированная раскладка из типов колоды. Соседние шарики никогда не совпадают,
+  // кроме пары в клетках [2,3] и [2,4] — именно на неё указывает первая подсказка.
+  startTutorial() {
+    this.tutorialHold = true;
+    this.sel = null;
+    this.popQueue.length = 0;
+    this.popQueued.clear();
+    const types = [...new Set(this.deck)];
+    const L = types.length;
+    const typeAt = (r: number, c: number) => types[(c + 2 * r) % L];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const i = r * COLS + c;
+        let type = typeAt(r, c);
+        if (r === 2 && c === 4) type = typeAt(2, 3);
+        const dur = this.dropTime(i);
+        this.grid[i] = {
+          id: this.nextId++,
+          type,
+          level: 1,
+          cdUntil: 0,
+          cdLen: CONFIG.cooldown,
+          bornAt: this.now + dur - 0.18,
+          pulse: this.now,
+          fallPx: this.dropDistance(i),
+          fallT0: this.now,
+          fallDur: dur,
+        };
+      }
+    }
+    this.emitAmpArrows();
+  }
+
+  // Конец обучения (досрочно или по последнему шагу): волна придёт по обычному таймеру.
+  endTutorial() {
+    if (!this.tutorialHold) return;
+    this.tutorialHold = false;
+    if (this.status === 'prep') this.prepUntil = this.now + CONFIG.firstPrep;
+    this.nextAutoFill = this.now;
   }
 
   // Заполнить всё поле новыми шариками из колоды (каскадное появление).
@@ -2121,11 +2165,11 @@ export class Engine {
     }
 
     // подготовка -> старт волны по таймеру
-    if (!this.coop && this.status === 'prep' && this.now >= this.prepUntil) this.startWave();
+    if (!this.coop && !this.tutorialHold && this.status === 'prep' && this.now >= this.prepUntil) this.startWave();
 
     // автоматическое заполнение: раз в 2 секунды все пустые клетки
-    // заполняются новыми случайными шариками (поле всегда на месте)
-    if (this.now >= this.nextAutoFill) {
+    // заполняются новыми случайными шариками (поле всегда на месте); во время обучения — нет
+    if (!this.tutorialHold && this.now >= this.nextAutoFill) {
       this.nextAutoFill += this.abilityUntil !== null ? CONFIG.abilityFillInterval : CONFIG.autoFillInterval;
       const empties: number[] = [];
       this.grid.forEach((o, i) => {

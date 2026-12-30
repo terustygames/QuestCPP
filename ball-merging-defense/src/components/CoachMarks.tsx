@@ -1,29 +1,48 @@
 // Интерактивное обучение в первом матче: подсказка со стрелкой указывает на настоящий элемент
-// (клетка поля, переключатель режима, слот колоды, «Волна сейчас»). Шаг переключается,
-// когда игрок сделал нужное действие, или кнопкой «Дальше».
+// (клетка поля, переключатель режима, слот колоды, «Волна сейчас»). Поле фиксированное
+// (Engine.startTutorial), волна не начинается, пока обучение идёт. Шаг переключается,
+// когда игрок сделал нужное действие (проверяется по состоянию движка или клику), или кнопкой «Дальше».
 import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { CELL, GAP, GRID_X, GRID_Y, STAGE_W } from '../game/config';
+import type { Engine } from '../game/engine';
 
 interface Step {
   text: string;
   cell?: [number, number]; // клетка поля [строка, столбец]
   selector?: string; // элемент интерфейса
+  done?: (g: Engine) => boolean; // действие игрока, после которого шаг закрывается сам
 }
 
+// Первая пара фиксированного поля: клетки [2,3] и [2,4] (см. Engine.startTutorial)
+const PAIR_CELL = 2 * 5 + 3;
+
 const STEPS: Step[] = [
-  { cell: [2, 3], text: 'Нажмите шарик, затем соседний такой же. Оба выстрелят.' },
+  {
+    text: 'Обучение. Волна не начнётся, пока вы проходите шаги. Враги пойдут по дороге к красному выходу справа.',
+  },
+  {
+    cell: [2, 3],
+    text: 'Два одинаковых шарика рядом. Нажмите один, затем второй. Оба выстрелят и уйдут на перезарядку.',
+    done: (g) => {
+      const o = g.grid[PAIR_CELL];
+      return !!o && o.cdUntil > g.now;
+    },
+  },
   {
     selector: '[data-mode-toggle]',
-    text: 'Переключатель режимов. В «Накоплении» проведите пальцем по одинаковым соседям: они сольются в один сильнее. Шарик из трёх и больше остаётся на поле.',
+    text: 'Переключатель режима. Совмещение: соседи стреляют. Накопление: проведите пальцем через одинаковых соседей, они сольются в один сильнее. При возврате в «Совмещение» шарик из двух выстрелит и исчезнет, из трёх и больше останется на поле.',
+    done: (g) => g.mode === 'accumulate',
   },
   {
     selector: '[data-deck-slot]',
-    text: 'Нажмите шарик в колоде внизу — уровень его типа вырастет. Стоит 100 эссенции.',
+    text: 'Нажмите шарик в колоде внизу, его уровень вырастет. Стоит 100 эссенции.',
   },
-  { selector: '[data-wave-now]', text: '«Волна сейчас» запускает волну раньше таймера.' },
-  { text: 'Обучение закончено.' },
+  {
+    selector: '[data-wave-now]',
+    text: '«Волна сейчас» запускает волну раньше таймера. Нажмите «Завершить», и обычный таймер начнёт первую волну.',
+  },
 ];
 
 interface Box {
@@ -57,29 +76,32 @@ function measure(step: Step): Box | null {
 }
 
 function targetEl(step: Step): HTMLElement | null {
-  if (step.cell) return document.querySelector<HTMLElement>('canvas[data-board]');
   if (step.selector) return document.querySelector<HTMLElement>(step.selector);
   return null;
 }
 
-export function CoachMarks({ onDone }: { onDone: () => void }) {
+export function CoachMarks({ game, onDone }: { game: Engine; onDone: () => void }) {
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const step = STEPS[i];
   const last = i === STEPS.length - 1;
 
-  // шаг, у которого цели нет на экране, пропускаем (например, «Волна сейчас» во время волны)
+  // шаг, у которого цели нет на экране, пропускаем; шаг с действием закрываем, когда оно сделано
   useEffect(() => {
     if (!step) return;
     const id = window.setInterval(() => {
+      if (step.done && step.done(game)) {
+        setI((k) => k + 1);
+        return;
+      }
       const b = measure(step);
       setBox(b);
       if (!b && !last && (step.cell || step.selector)) setI((k) => k + 1);
     }, 120);
     return () => window.clearInterval(id);
-  }, [i, step, last]);
+  }, [i, step, last, game]);
 
-  // действие игрока по цели двигает шаг дальше
+  // клик по элементу интерфейса двигает шаг дальше
   useEffect(() => {
     if (!step) return;
     const el = targetEl(step);

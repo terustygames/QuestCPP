@@ -149,6 +149,10 @@ export default function App() {
   useEffect(() => {
     if (screen !== 'game') setCoachOn(false);
   }, [screen]);
+  // подсказки закрыты (или пропущены) — снимаем удержание волны обучения
+  useEffect(() => {
+    if (!coachOn) engRef.current?.endTutorial();
+  }, [coachOn]);
   // Гость играет сразу, без входа: мета хранится на устройстве (orbital.meta.v1).
   // Аккаунт необязательный: вход или регистрация — во вкладке «Аккаунт» меню.
   // Аккаунт: мета только в облаке (Firestore), локальной копии нет.
@@ -374,7 +378,7 @@ export default function App() {
   }, [g, g.status, meta, updateMeta]);
 
   // Старт забега: колода и дерево навыков из меню, запасы (бусты) — расходуются
-  const startNewRun = () => {
+  const startNewRun = (tutorial = false) => {
     initAudio();
     clearRun();
     if (coopRef.current) stopCoop(true);
@@ -384,6 +388,7 @@ export default function App() {
     const game = newEngine();
     engRef.current = game;
     game.startGame(prepared.run);
+    if (tutorial) game.startTutorial();
     setPaused(false);
     setHelpOpen(false);
     setRouletteWave(0);
@@ -475,7 +480,7 @@ export default function App() {
           onDone={() => setTutorialOpen(false)}
           onPlay={() => {
             if (deckReady(meta)) {
-              startNewRun();
+              startNewRun(true);
               setCoachOn(true);
             }
           }}
@@ -497,7 +502,7 @@ export default function App() {
       {screen === 'menu' && (
         <MainMenu
           meta={meta}
-          onPlay={startNewRun}
+          onPlay={() => startNewRun()}
           onShop={() => setScreen('shop')}
           onInventory={() => setScreen('inventory')}
           onCoop={() => setScreen('coop')}
@@ -684,7 +689,7 @@ export default function App() {
               />
             )}
 
-          {coachOn && screen === 'game' && <CoachMarks onDone={() => setCoachOn(false)} />}
+          {coachOn && screen === 'game' && <CoachMarks game={g} onDone={() => setCoachOn(false)} />}
       {helpOpen && <HelpOverlay onClose={() => setHelpOpen(false)} />}
 
           {/* подтверждение выхода из матча: по центру экрана */}
