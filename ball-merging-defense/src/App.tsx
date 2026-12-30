@@ -39,7 +39,8 @@ import { MainMenu } from './components/MainMenu';
 import { Shop } from './components/Shop';
 import { Inventory } from './components/Inventory';
 import { CoopLobby } from './components/CoopLobby';
-import { Tutorial, isTutorialDone } from './components/Tutorial';
+import { Tutorial, isTutorialDone, markTutorialDone } from './components/Tutorial';
+import { MenuTour, isMenuTourDone, markMenuTourDone } from './components/MenuTour';
 import { CoachMarks } from './components/CoachMarks';
 import { CoopSession } from './services/coopSession';
 import { checkRoom } from './services/rooms';
@@ -137,7 +138,9 @@ export default function App() {
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // обучение при первом входе (один раз на браузер)
-  const [tutorialOpen, setTutorialOpen] = useState(() => !isTutorialDone());
+  // текстовое обучение открывается из меню «Пройти обучение»; при первом входе — указатели на меню
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [menuTourOpen, setMenuTourOpen] = useState(() => !isMenuTourDone());
   // подсказки первого матча (стрелки на поле и кнопках)
   const [coachOn, setCoachOn] = useState(false);
   // сначала выясняем, вошёл ли игрок (нужно для возобновления кооперативного матча)
@@ -475,6 +478,14 @@ export default function App() {
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0b0e18] text-slate-100">
+      {menuTourOpen && screen === 'menu' && (
+        <MenuTour
+          onDone={() => {
+            markMenuTourDone();
+            setMenuTourOpen(false);
+          }}
+        />
+      )}
       {tutorialOpen && (
         <Tutorial
           onDone={() => setTutorialOpen(false)}
@@ -502,7 +513,12 @@ export default function App() {
       {screen === 'menu' && (
         <MainMenu
           meta={meta}
-          onPlay={() => startNewRun()}
+          onPlay={() => {
+            // первый забег — с подсказками на поле; дальше играем сразу
+            const first = !isTutorialDone();
+            startNewRun(first);
+            if (first) setCoachOn(true);
+          }}
           onShop={() => setScreen('shop')}
           onInventory={() => setScreen('inventory')}
           onCoop={() => setScreen('coop')}
@@ -689,7 +705,15 @@ export default function App() {
               />
             )}
 
-          {coachOn && screen === 'game' && <CoachMarks game={g} onDone={() => setCoachOn(false)} />}
+          {coachOn && screen === 'game' && (
+            <CoachMarks
+              game={g}
+              onDone={() => {
+                markTutorialDone();
+                setCoachOn(false);
+              }}
+            />
+          )}
       {helpOpen && <HelpOverlay onClose={() => setHelpOpen(false)} />}
 
           {/* подтверждение выхода из матча: по центру экрана */}
