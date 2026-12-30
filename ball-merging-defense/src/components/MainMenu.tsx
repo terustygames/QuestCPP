@@ -33,6 +33,18 @@ function DeckScatter({ deck, size }: { deck: OrbType[]; size: number }) {
       <style>{`@keyframes menuBob{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-7px) rotate(var(--r))}}`}</style>
       {/* мягкое сияние под колодой */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-[70%] w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/10 blur-3xl" />
+      {/* линии между шариками колоды: тонкий пунктир, еле заметный (координаты в процентах, как у шариков) */}
+      <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+        <polyline
+          points={SCATTER.slice(0, size).map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke="rgba(251,191,36,0.22)"
+          strokeWidth="1"
+          strokeDasharray="3 5"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
       {SCATTER.slice(0, size).map((pos, i) => {
         const t = deck[i];
         return (
@@ -45,25 +57,28 @@ function DeckScatter({ deck, size }: { deck: OrbType[]; size: number }) {
               transform: 'translate(-50%, -50%)',
             }}
           >
-            {t ? (
-              <img
-                src={orbSpriteUrl(t)}
-                alt=""
-                draggable={false}
-                className="drop-shadow-[0_8px_18px_rgba(251,191,36,0.35)]"
-                style={{
-                  width: pos.size,
-                  height: pos.size,
-                  ['--r' as string]: `${pos.rot}deg`,
-                  animation: `menuBob 4.2s ease-in-out ${pos.d}s infinite`,
-                }}
-              />
-            ) : (
-              <span
-                className="block rounded-full border border-dashed border-white/20"
-                style={{ width: pos.size * 0.8, height: pos.size * 0.8 }}
-              />
-            )}
+            {/* на ПК шарики чуть крупнее (экран от 1024 px) */}
+            <div className="origin-center lg:scale-[1.15]">
+              {t ? (
+                <img
+                  src={orbSpriteUrl(t)}
+                  alt=""
+                  draggable={false}
+                  className="drop-shadow-[0_8px_18px_rgba(251,191,36,0.35)]"
+                  style={{
+                    width: pos.size,
+                    height: pos.size,
+                    ['--r' as string]: `${pos.rot}deg`,
+                    animation: `menuBob 4.2s ease-in-out ${pos.d}s infinite`,
+                  }}
+                />
+              ) : (
+                <span
+                  className="block rounded-full border border-dashed border-white/20"
+                  style={{ width: pos.size * 0.8, height: pos.size * 0.8 }}
+                />
+              )}
+            </div>
           </div>
         );
       })}
