@@ -127,7 +127,7 @@ export function MenuTour({ onDone }: { onDone: () => void }) {
         style={bubble}
       >
         <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
-          <span>Подсказка · {i + 1} из {STEPS.length}</span>
+          <span>Обучение · {i + 1} из {STEPS.length}</span>
           <button onClick={onDone} className="text-slate-400 underline-offset-2 hover:text-white hover:underline">
             Пропустить
           </button>

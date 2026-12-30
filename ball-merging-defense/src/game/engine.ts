@@ -492,18 +492,18 @@ export class Engine {
         const i = r * COLS + c;
         let type = typeAt(r, c);
         if (r === 2 && c === 4) type = typeAt(2, 3);
-        const dur = this.dropTime(i);
+        // без падения: шарики стоят на месте сразу, летящих снарядов в обучении нет
         this.grid[i] = {
           id: this.nextId++,
           type,
           level: 1,
           cdUntil: 0,
           cdLen: CONFIG.cooldown,
-          bornAt: this.now + dur - 0.18,
+          bornAt: this.now,
           pulse: this.now,
-          fallPx: this.dropDistance(i),
+          fallPx: 0,
           fallT0: this.now,
-          fallDur: dur,
+          fallDur: 0,
         };
       }
     }
@@ -901,7 +901,8 @@ export class Engine {
   }
 
   callWaveNow() {
-    if (this.coop) return; // в кооперативе волну запускают оба игрока сами (готовность)
+    if (this.coop) return;
+    if (this.tutorialHold) return; // в обучении волну не запускаем // в кооперативе волну запускают оба игрока сами (готовность)
     if (this.status !== 'prep') return;
     this.essence += CONFIG.callBonus;
     this.textP(STAGE_W / 2, 120, `${CONFIG.callBonus} эссенции`, '#7dd3fc');
@@ -1572,6 +1573,8 @@ export class Engine {
   // bonus — комбо-бонус: каждый шарик в цепи добавляет +1 к урону снарядов.
   // amp — рядом усилитель: газ выпускает два облака вместо одного (радиус от прокачки не растёт)
   fireOrbAt(x: number, y: number, type: OrbType, count: number, bonus = 0, dmgMul = 1, amp = false) {
+    // в обучении снаряды не запускаются (врагов нет, летающие шарики не нужны)
+    if (this.tutorialHold) return;
     const g = this.typeLevels[type] - 1;
     if (type === 'gas') {
       // газ не летит: одно облако на выстрел (два с усилителем) у самого продвинутого врага

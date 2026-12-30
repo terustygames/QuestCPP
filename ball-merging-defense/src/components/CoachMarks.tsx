@@ -10,6 +10,7 @@ import type { Engine } from '../game/engine';
 
 interface Step {
   text: string;
+  stage: number; // какой интерфейс уже виден: 0 — только стол, 1 — + режим и «Волна», 2 — + колода, 3 — + шапка
   cell?: [number, number]; // клетка поля [строка, столбец]
   selector?: string; // элемент интерфейса
   done?: (g: Engine) => boolean; // действие игрока, после которого шаг закрывается сам
@@ -18,11 +19,15 @@ interface Step {
 // Первая пара фиксированного поля: клетки [2,3] и [2,4] (см. Engine.startTutorial)
 const PAIR_CELL = 2 * 5 + 3;
 
+export const COACH_STAGES = 4;
+
 const STEPS: Step[] = [
   {
-    text: 'Обучение. Волна не начнётся, пока вы проходите шаги. Враги пойдут по дороге к красному выходу справа.',
+    stage: 0,
+    text: 'Обучение. Сейчас виден только стол. Остальное появится по шагам.',
   },
   {
+    stage: 0,
     cell: [2, 3],
     text: 'Два одинаковых шарика рядом. Нажмите один, затем второй. Оба выстрелят и уйдут на перезарядку.',
     done: (g) => {
@@ -31,17 +36,25 @@ const STEPS: Step[] = [
     },
   },
   {
+    stage: 1,
     selector: '[data-mode-toggle]',
     text: 'Переключатель режима. Совмещение: соседи стреляют. Накопление: проведите пальцем через одинаковых соседей, они сольются в один сильнее. При возврате в «Совмещение» шарик из двух выстрелит и исчезнет, из трёх и больше останется на поле.',
     done: (g) => g.mode === 'accumulate',
   },
   {
+    stage: 2,
     selector: '[data-deck-slot]',
-    text: 'Нажмите шарик в колоде внизу, его уровень вырастет. Стоит 100 эссенции.',
+    text: 'Колода внизу. Нажмите шарик в колоде, его уровень вырастет. Стоит 100 эссенции.',
   },
   {
+    stage: 2,
     selector: '[data-wave-now]',
-    text: '«Волна сейчас» запускает волну раньше таймера. Нажмите «Завершить», и обычный таймер начнёт первую волну.',
+    text: '«Волна сейчас» запускает волну раньше таймера. В обучении волна не запускается. Нажмите «Дальше».',
+  },
+  {
+    stage: 3,
+    selector: 'button[title="Пауза"]',
+    text: 'Вверху пауза, скорость, звук и справка. Пауза останавливает бой. Нажмите «Завершить», и обычный таймер начнёт первую волну.',
   },
 ];
 
@@ -80,11 +93,25 @@ function targetEl(step: Step): HTMLElement | null {
   return null;
 }
 
-export function CoachMarks({ game, onDone }: { game: Engine; onDone: () => void }) {
+export function CoachMarks({
+  game,
+  onDone,
+  onStage,
+}: {
+  game: Engine;
+  onDone: () => void;
+  onStage?: (stage: number) => void;
+}) {
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const step = STEPS[i];
   const last = i === STEPS.length - 1;
+
+  // интерфейс открывается по шагам: родитель показывает элементы до ступени текущего шага
+  useEffect(() => {
+    if (step) onStage?.(step.stage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i]);
 
   // шаг, у которого цели нет на экране, пропускаем; шаг с действием закрываем, когда оно сделано
   useEffect(() => {

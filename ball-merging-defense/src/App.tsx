@@ -143,6 +143,12 @@ export default function App() {
   const [menuTourOpen, setMenuTourOpen] = useState(() => !isMenuTourDone());
   // подсказки первого матча (стрелки на поле и кнопках)
   const [coachOn, setCoachOn] = useState(false);
+  // обучение: какой интерфейс уже открыт (ступень из подсказок); вне обучения — всё
+  const [coachStage, setCoachStage] = useState(0);
+  const uiStage = coachOn ? coachStage : 99;
+  // скрытый элемент не убирается из разметки, а гаснет: поле не сдвигается
+  const revealCls = (on: boolean) =>
+    on ? 'transition-opacity duration-500' : 'pointer-events-none opacity-0 transition-opacity duration-500';
   // сначала выясняем, вошёл ли игрок (нужно для возобновления кооперативного матча)
   const [authReady, setAuthReady] = useState(false);
   // сохранённый кооперативный матч ждёт входа в аккаунт
@@ -551,6 +557,7 @@ export default function App() {
 
       {screen === 'game' && (
         <>
+          <div className={revealCls(uiStage >= 3)}>
           <Header
             g={g}
             paused={paused}
@@ -572,6 +579,7 @@ export default function App() {
             onMute={toggleMute}
             onHelp={() => setHelpOpen(true)}
           />
+          </div>
 
           {/* на широком экране поле и кнопки в одной колонке (не растягиваются на весь монитор) */}
           <div className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col">
@@ -616,6 +624,7 @@ export default function App() {
                 g.mergeChain(cells);
               }}
             />
+            <div className={revealCls(!coachOn)}>
             <StageActions
               g={g}
               top={coopOn ? '50%' : 6}
@@ -632,6 +641,7 @@ export default function App() {
                 g.useAutoAll();
               }}
             />
+            </div>
             {paused && playing && (
               <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#04060d]/50">
                 <div className="w-[min(88%,300px)] rounded-2xl border border-white/10 bg-slate-950/90 p-5 text-center backdrop-blur-sm">
@@ -666,6 +676,7 @@ export default function App() {
 
           {playing && (
             <>
+              <div className={revealCls(uiStage >= 1)}>
               <Controls
                 g={g}
                 coop={coopOn}
@@ -676,7 +687,9 @@ export default function App() {
                 }}
                 onCallWave={() => g.callWaveNow()}
               />
+              </div>
               {/* колода в самом низу: шесть шариков и уровень улучшения каждого */}
+              <div className={revealCls(uiStage >= 2)}>
               <DeckBar
                 g={g}
                 onInfo={(t) => setDeckInfo(t)}
@@ -685,6 +698,7 @@ export default function App() {
                   g.upgradeType(t);
                 }}
               />
+              </div>
             </>
           )}
           </div>
@@ -708,6 +722,7 @@ export default function App() {
           {coachOn && screen === 'game' && (
             <CoachMarks
               game={g}
+              onStage={setCoachStage}
               onDone={() => {
                 markTutorialDone();
                 setCoachOn(false);
